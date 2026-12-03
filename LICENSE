@@ -1,21 +1,28 @@
-MIT License
+Copyright (c) 2026 Deepan Mehta. All rights reserved.
 
-Copyright (c) 2026 Deepan Mehta
+StayOps
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This software and its source code, documentation, models, designs and other
+materials in this repository (the "Software") are the property of Deepan Mehta.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The Software is published for viewing only. No licence is granted. You may not
+use, copy, modify, merge, publish, distribute, sublicense, host, sell or create
+derivative works from the Software, in whole or in part, without prior written
+permission from the copyright holder. To ask for permission, contact the owner
+through the GitHub profile https://github.com/deepan-mehta-analytics.
+
+Viewing and forking this repository on GitHub is allowed only to the extent
+GitHub's Terms of Service require for public repositories. That does not grant
+any other right to use the Software.
+
+Earlier versions: versions published up to and including commit 2a4d449
+(release v4.0.1) were released under the MIT License. Copies of those earlier
+versions remain under that licence. Every later change is covered by this
+notice.
+
+Third-party data and software keep their own licences and terms. Data
+attributions are listed in the README.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.

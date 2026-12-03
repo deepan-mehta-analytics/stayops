@@ -72,7 +72,11 @@ It models the real-world operator workflow of importing bookings from Airbnb, Bo
 - **Multi-user authentication** ✅ — Supabase Auth (email/password); `/login` page with full-width property banner, inline forgot-password toggle, PKCE reset-password flow; `proxy.ts` middleware guards all `/dashboard`, `/bookings`, `/reconciliation`, `/reports` routes; sign-out button in the ops console nav
 - **Dashboard theme alignment** ✅ — warm alabaster (`#F4F3EF`) page bg, white table cards, `#E9ECEF` headers, charcoal text, soft drop shadow, subtle `#E2E8F0` row borders; mint logout button with red hover
 - **README screenshots** ✅ — five pages captured at 1280×800 from live Vercel deploy; hero card updated with real reconciliation screenshot
-- **Playwright E2E** — full end-to-end test suite against live Vercel deployment (planned)
+
+
+**Planned (v4.1.0):**
+
+- **Playwright E2E** — full end-to-end test suite against the live Vercel deployment
 
 ---
 
@@ -87,7 +91,7 @@ It models the real-world operator workflow of importing bookings from Airbnb, Bo
 | Validation | Zod 4 | Runtime schema validation on all API boundaries |
 | UI Components | shadcn/ui + Tailwind CSS 4 | Accessible component primitives; Vega style with Green/Blue preset |
 | Theme | next-themes + Poppins | Always-light ops console (Theme F: navy/mint); class injection on `<html>` |
-| AI Agent | Anthropic SDK (`claude-sonnet-4-6`) | Tool-calling reconciliation agent + report generation (Phase 2) |
+| AI Agent | Anthropic SDK (`claude-opus-4-8`) | Tool-calling reconciliation agent + report generation (Phase 2) |
 | Analytics | PostHog | Funnel events, session capture, conversion tracking (Phase 3) |
 | Sheets Integration | Google Sheets API (service account) | Booking import/export — a real operator workflow |
 | Automation | Vercel Cron | Scheduled reconciliation runs and weekly AI report delivery |
@@ -663,4 +667,4 @@ StayOps uses a **synthetically generated demo dataset** — there is no external
 
 ## 📄 License
 
-Licensed under the [MIT License](LICENSE).
+**All rights reserved.** © 2026 Deepan Mehta. The code is published for viewing only; no licence is granted to use, copy, modify or distribute it without written permission — see [LICENSE](LICENSE). Versions up to and including `2a4d449` (release `v4.0.1`) were released under the MIT License, and copies of those versions stay under it.
