@@ -48,6 +48,7 @@ StayOps_PROJECT-PLAN.md
 notebooklm/
 
 # agent-workflow files — local-only, never tracked (any repo, any content)
+.claude/
 /CLAUDE.md
 /workflow_status.md
 /workflow_status_archive*.md
