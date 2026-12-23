@@ -92,20 +92,22 @@ It models the real-world operator workflow of importing bookings from Airbnb, Bo
 
 | Layer | Tool | Purpose |
 |---|---|---|
-| Framework | Next.js 16 (App Router, TypeScript) | Full-stack: API route handlers + React UI in one deploy |
-| Hosting + Cron | Vercel | Live deploy from `main`; built-in Cron for nightly/weekly jobs |
-| Database | Supabase (Postgres) | Serverless SQL with Row-Level Security; real SQL on display |
-| ORM | Drizzle ORM | SQL-first, fully typed; keeps queries readable rather than hidden |
-| Validation | Zod 4 | Schema validation on the contact form, the AI analysis and every decision about a conflict |
-| UI Components | shadcn/ui + Tailwind CSS 4 | Accessible component primitives |
-| Fonts | Poppins + Geist via `next/font` | Hosted with the app, no request to a font service |
-| AI Agent | Anthropic SDK (`claude-opus-4-8`) | Tool-calling reconciliation agent |
-| Analytics | PostHog | Funnel events, session capture, conversion tracking (Phase 3) |
-| Sheets Integration | Google Sheets API (service account) | Booking import — a real operator workflow |
-| Automation | Vercel Cron | Nightly cleaning jobs, weekly report, weekly demo refresh, daily database ping |
-| Browser tests | Playwright + PGlite | Full flow on computer and phone sizes against an in-memory Postgres |
-| CI | GitHub Actions (Node 24) | Lint, typecheck, unit tests and browser tests on every push to `main` |
-| Seed | `tsx` + `crypto` | Deterministic, idempotent demo data generation |
+| ⚡ **Framework** | ![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React-19.2-61DAFB?style=flat-square&logo=react&logoColor=black) | Pages and API routes in one app (App Router) |
+| 🔷 **Language** | ![TypeScript](https://img.shields.io/badge/TypeScript-5_strict-3178C6?style=flat-square&logo=typescript&logoColor=white) ![Node.js](https://img.shields.io/badge/Node.js-24_in_CI-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white) | One language for pages, server and scripts |
+| ☁️ **Hosting** | ![Vercel](https://img.shields.io/badge/Vercel-live_from_main-000000?style=flat-square&logo=vercel&logoColor=white) | Every push to `main` goes live |
+| 🗄️ **Database** | ![Supabase](https://img.shields.io/badge/Supabase-Postgres-3FCF8E?style=flat-square&logo=supabase&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Row--Level_Security-4169E1?style=flat-square&logo=postgresql&logoColor=white) | 8 tables, all with Row-Level Security |
+| 💧 **Database access** | ![Drizzle](https://img.shields.io/badge/Drizzle_ORM-0.45-C5F74F?style=flat-square&logo=drizzle&logoColor=black) | Typed queries that stay close to SQL, and a migration for every change |
+| 🔐 **Sign-in** | ![Supabase Auth](https://img.shields.io/badge/Supabase_Auth-email_+_password-3FCF8E?style=flat-square&logo=supabase&logoColor=white) | Protects the console; the demo uses a cookie that only allows looking |
+| 🤖 **AI agent** | ![Claude](https://img.shields.io/badge/Claude-claude--opus--4--8-D97757?style=flat-square&logo=claude&logoColor=white) ![Anthropic SDK](https://img.shields.io/badge/Anthropic_SDK-tool_calling-191919?style=flat-square&logo=anthropic&logoColor=white) | Reads a conflict through tools, streams its reasoning and suggests what to do |
+| ✅ **Input checks** | ![Zod](https://img.shields.io/badge/Zod-4-408AFF?style=flat-square&logo=zod&logoColor=white) | Contact form, AI analysis and every decision about a conflict |
+| 📥 **Booking import** | ![CSV](https://img.shields.io/badge/CSV-Papa_Parse-E8590C?style=flat-square) ![Google Sheets](https://img.shields.io/badge/Google_Sheets-API-34A853?style=flat-square&logo=googlesheets&logoColor=white) | Files are checked row by row; the same booking is never added twice |
+| 🎨 **Interface** | ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white) ![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-components-7C3AED?style=flat-square&logo=shadcnui&logoColor=white) ![Lucide](https://img.shields.io/badge/Lucide-icons-F56565?style=flat-square&logo=lucide&logoColor=white) | Pages for computer and phone; the Poppins and Geist fonts are hosted with the app |
+| ⏰ **Scheduled jobs** | ![Vercel Cron](https://img.shields.io/badge/Vercel_Cron-4_jobs-F5A623?style=flat-square&logo=vercel&logoColor=black) | Nightly cleaning jobs, weekly report, weekly demo refresh, daily database ping |
+| 🔔 **Report delivery** | ![Slack](https://img.shields.io/badge/Slack-webhook_(optional)-4A154B?style=flat-square) | Sends the weekly report to a channel |
+| 📊 **Visitor statistics** | ![PostHog](https://img.shields.io/badge/PostHog-landing_page-F54E00?style=flat-square&logo=posthog&logoColor=white) | Shows how many visitors reach and send the contact form |
+| 🧪 **Tests** | ![Vitest](https://img.shields.io/badge/Vitest-116_unit_tests-6E9F18?style=flat-square&logo=vitest&logoColor=white) ![Playwright](https://img.shields.io/badge/Playwright-11_browser_tests-2EAD33?style=flat-square) ![PGlite](https://img.shields.io/badge/PGlite-in--memory_Postgres-336791?style=flat-square&logo=postgresql&logoColor=white) | Computer and phone sizes, against a throwaway database without secrets |
+| ⚙️ **CI** | ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-ubuntu--26.04-2088FF?style=flat-square&logo=githubactions&logoColor=white) ![ESLint](https://img.shields.io/badge/ESLint-9-4B32C3?style=flat-square&logo=eslint&logoColor=white) | Lint, type check, unit tests, browser tests and runner-pin guard on every push to `main` |
+| 🌱 **Example data** | ![tsx](https://img.shields.io/badge/tsx-seed_script-2E7D32?style=flat-square) | Made-up homes and bookings, with dates around today |
 
 ---
 
