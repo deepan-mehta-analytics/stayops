@@ -57,7 +57,7 @@ export default async function LandingPage({
         </main>
 
         <footer className="border-t border-[#13425f]/20 px-6 py-6">
-          <div className="mx-auto mb-5 max-w-6xl"><CompanyNotice /></div>
+          <div className="mx-auto mb-6 max-w-6xl"><CompanyNotice /></div>
           <div className="quiet mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-sm sm:flex-row">
             <span>© 2026 Deepan Mehta. All rights reserved.</span>
             <span className="flex gap-6">
