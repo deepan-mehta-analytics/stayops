@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 // ── Root metadata — overridden by each route-group layout ─
 export const metadata: Metadata = {
   title: "StayOps",                                            // fallback tab title
-  description: "STR operations console and growth platform.", // fallback SEO description
+  description: "Bookings from Airbnb, Booking.com and direct guests in one place.", // fallback SEO description
 };
 
 // ── Bare shell — fonts injected; route-group layouts add Nav/ThemeProvider/etc ──

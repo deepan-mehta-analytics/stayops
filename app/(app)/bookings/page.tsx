@@ -1,9 +1,11 @@
 // ── Bookings page — list + import ─────────────────────────
 export const dynamic = "force-dynamic";               // always render fresh — new bookings added via import
 import { createDb } from "@/db/index";                // DB factory
+import { channelLook } from "@/components/console/channels"; // channel names
 import * as schema from "@/db/schema";                // table definitions
 import { eq, ne, desc } from "drizzle-orm";           // query helpers
 import { ImportForm } from "./import-form";            // client-side import form
+import { getRequestUser, isDemoUser } from "@/lib/auth/require-user"; // who is looking?
 
 // ── Bookings table — server component ─────────────────────
 async function BookingsTable() {
@@ -27,33 +29,33 @@ async function BookingsTable() {
     .limit(100);                                       // cap at 100 rows for demo performance
 
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white table-card overflow-hidden">
+    <div className="panel panel-table">
       <table className="w-full text-sm">
-        <thead className="bg-[#E9ECEF]">
+        <thead>
           <tr>
-            <th className="px-4 py-3 text-left font-semibold text-zinc-700">Property</th>
-            <th className="px-4 py-3 text-left font-semibold text-zinc-700">Guest</th>
-            <th className="px-4 py-3 text-left font-semibold text-zinc-700">Check-in</th>
-            <th className="px-4 py-3 text-left font-semibold text-zinc-700">Check-out</th>
-            <th className="px-4 py-3 text-left font-semibold text-zinc-700">Channel</th>
-            <th className="px-4 py-3 text-right font-semibold text-zinc-700">Gross</th>
+            <th className="px-4 py-3 text-left font-semibold">Home</th>
+            <th className="px-4 py-3 text-left font-semibold">Guest</th>
+            <th className="px-4 py-3 text-left font-semibold">Check-in</th>
+            <th className="px-4 py-3 text-left font-semibold">Check-out</th>
+            <th className="px-4 py-3 text-left font-semibold">Booked through</th>
+            <th className="px-4 py-3 text-right font-semibold">Total price</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#E2E8F0]">
+        <tbody className="divide-y divide-[#13425f]/15">
           {bookings.map((b) => (
-            <tr key={b.id} className="bg-white hover:bg-stone-50 transition-colors">
+            <tr key={b.id}>
               <td className="px-4 py-3 font-medium">{b.propertyName}</td>
               <td className="px-4 py-3">{b.guestName}</td>
               <td className="px-4 py-3">{b.checkIn}</td>
               <td className="px-4 py-3">{b.checkOut}</td>
-              <td className="px-4 py-3 text-zinc-500 capitalize">{b.channelName ?? "—"}</td>
+              <td className="px-4 py-3 quiet">{channelLook(b.channelName).label}</td>
               <td className="px-4 py-3 text-right">${Number(b.gross ?? 0).toLocaleString()}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <div className="px-4 py-2 bg-[#E9ECEF] border-t border-[#E2E8F0] text-xs text-zinc-500">
-        Showing {bookings.length} most recent confirmed bookings
+      <div className="px-4 py-2 border-t border-[#13425f]/15 text-sm quiet">
+        The {bookings.length} bookings with the latest arrival dates
       </div>
     </div>
   );
@@ -61,26 +63,28 @@ async function BookingsTable() {
 
 // ── Page — server component ────────────────────────────────
 export default async function BookingsPage() {
+  const demo = isDemoUser(await getRequestUser());     // demo visitors may not import
+
   return (
     <div className="flex flex-col gap-8">
 
       {/* page header */}
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Bookings</h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          All confirmed bookings across channels. Import new data below.
+        <p className="mt-1 text-sm quiet">
+          Every booking in one list. Add more from a file or a Google Sheet.
         </p>
       </div>
 
       {/* import section */}
       <div>
-        <h2 className="text-lg font-semibold mb-3">Import Bookings</h2>
-        <ImportForm />
+        <h2 className="text-lg font-semibold mb-3">Add bookings</h2>
+        <ImportForm readOnly={demo} />
       </div>
 
       {/* bookings list */}
       <div>
-        <h2 className="text-lg font-semibold mb-3">All Bookings</h2>
+        <h2 className="text-lg font-semibold mb-3">Your bookings</h2>
         <BookingsTable />
       </div>
 

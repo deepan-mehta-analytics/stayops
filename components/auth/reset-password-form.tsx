@@ -3,6 +3,7 @@ import { useState, useEffect }    from "react";                   // component s
 import { useRouter, useSearchParams } from "next/navigation";     // URL params + navigation
 import Link                       from "next/link";               // back-to-login link
 import { getSupabaseBrowser }     from "@/lib/supabase/browser"; // browser-side Supabase client
+import { btnClass, cardClass, errorClass, inputClass, labelClass, linkClass, quietClass } from "@/components/auth/auth-styles"; // shared look
 
 // ── ResetPasswordForm — PKCE code exchange + new password form ────────────────
 // Mount: reads ?code= from URL, calls exchangeCodeForSession to establish session.
@@ -30,7 +31,7 @@ export function ResetPasswordForm() {
       const code = searchParams.get("code");                     // PKCE recovery code from Supabase email link
 
       if (!code) {
-        setExchangeError("Invalid or expired reset link. Please request a new one."); // no code → broken link
+        setExchangeError("This link does not work. Please ask for a new one."); // no code → broken link
         setExchanging(false);                                    // stop loading state
         return;
       }
@@ -39,7 +40,7 @@ export function ResetPasswordForm() {
       const { error: exchangeErr } =
         await supabase.auth.exchangeCodeForSession(code);        // exchange PKCE code → JWT session cookie
       if (exchangeErr) {
-        setExchangeError("This reset link has expired. Please request a new one."); // code invalid or stale
+        setExchangeError("This link is too old. Please ask for a new one."); // code invalid or stale
       }
       setExchanging(false);                                      // reveal the password form (or exchange error)
     })();
@@ -74,26 +75,12 @@ export function ResetPasswordForm() {
     setTimeout(() => router.push("/dashboard"), 2000);          // redirect to dashboard after brief pause
   }
 
-  // ── Shared styles ──────────────────────────────────────────────────────────
-  const cardClass =
-    "bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col gap-4"; // card shell
-
-  const inputClass =
-    "rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 " +
-    "focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 " +
-    "transition-all duration-150";                               // shared focus ring style
-
-  const btnClass =
-    "w-full py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white " +
-    "font-semibold text-sm transition-all duration-150 hover:scale-105 " +
-    "disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"; // CTA button style
-
   // ── Loading: code exchange in progress ─────────────────────────────────────
   if (exchanging) {
     return (
       <div className={cardClass}>
-        <p className="text-center text-slate-500 text-sm py-4">
-          Verifying reset link…
+        <p className={`${quietClass} text-center py-4`}>
+          Checking your link…
         </p>
       </div>
     );
@@ -103,12 +90,12 @@ export function ResetPasswordForm() {
   if (exchangeError) {
     return (
       <div className={cardClass}>
-        <div role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+        <div role="alert" className={errorClass}>
           {exchangeError}
         </div>
         <Link
           href="/login"
-          className="text-sm text-emerald-600 hover:text-emerald-500 text-center transition-colors"
+          className={`${linkClass} text-sm text-center`}
         >
           ← Back to sign in
         </Link>
@@ -119,10 +106,10 @@ export function ResetPasswordForm() {
   // ── Success: password updated ──────────────────────────────────────────────
   if (success) {
     return (
-      <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center">
+      <div className={`${cardClass} text-center`}>
         <div className="text-3xl mb-3" aria-hidden="true">✅</div>  {/* decorative icon */}
-        <p className="text-emerald-700 font-semibold">Password updated!</p>
-        <p className="text-emerald-600 text-sm mt-1">Taking you to your dashboard…</p>
+        <p className="text-[#5ff0c0] font-semibold">Your new password is saved</p>
+        <p className={quietClass}>Opening your dashboard…</p>
       </div>
     );
   }
@@ -133,7 +120,7 @@ export function ResetPasswordForm() {
 
       {/* New password field */}
       <div className="flex flex-col gap-1">
-        <label htmlFor="new-password" className="text-sm font-medium text-slate-700">
+        <label htmlFor="new-password" className={labelClass}>
           New password
         </label>
         <input
@@ -147,10 +134,10 @@ export function ResetPasswordForm() {
         />
       </div>
 
-      {/* Confirm password field */}
+      {/* New password again field */}
       <div className="flex flex-col gap-1">
-        <label htmlFor="confirm-password" className="text-sm font-medium text-slate-700">
-          Confirm password
+        <label htmlFor="confirm-password" className={labelClass}>
+          New password again
         </label>
         <input
           id="confirm-password"
@@ -165,24 +152,24 @@ export function ResetPasswordForm() {
 
       {/* Form error — password mismatch or updateUser failure */}
       {formError && (
-        <div role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+        <div role="alert" className={errorClass}>
           {formError}
         </div>
       )}
 
-      {/* Set new password button */}
+      {/* Save new password button */}
       <button
         type="submit"
         disabled={loading || !password || !confirm}
         className={btnClass}
       >
-        {loading ? "Updating password…" : "Set new password"}
+        {loading ? "Saving…" : "Save new password"}
       </button>
 
       {/* Back to sign in */}
       <Link
         href="/login"
-        className="text-xs text-slate-400 hover:text-slate-600 text-center transition-colors"
+        className={`${quietClass} text-xs text-center hover:text-white transition-colors`}
       >
         ← Back to sign in
       </Link>

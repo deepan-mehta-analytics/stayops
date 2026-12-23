@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     const file = formData.get("file") as File | null;
 
     if (!file) {
-      return NextResponse.json({ error: "No file provided" }, { status: 400 });
+      return NextResponse.json({ error: "Choose a CSV file first." }, { status: 400 });
     }
 
     const text = await file.text();                    // read file bytes as UTF-8 string
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
 
     if (parseErrors.length > 0) {
       return NextResponse.json(
-        { error: "CSV parse error", detail: parseErrors[0].message },
+        { error: "This file could not be read. Save it as CSV, with the column names in the first line.", detail: parseErrors[0].message },
         { status: 400 }
       );
     }
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error("[import/csv] error:", err);
     return NextResponse.json(
-      { error: "Import failed", detail: String(err) },
+      { error: "The bookings could not be added. Please try again.", detail: String(err) },
       { status: 500 }
     );
   }

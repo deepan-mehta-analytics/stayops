@@ -5,30 +5,6 @@ import { usePostHog } from "posthog-js/react";                  // PostHog event
 // ── Channel options for multi-select checkboxes ───────────
 const CHANNELS = ["Airbnb", "Booking.com", "MakeMyTrip", "Direct", "Other"] as const;
 
-// ── Per-channel pastel palette: default (idle + hover) and selected states ──
-const CHANNEL_STYLES: Record<typeof CHANNELS[number], { idle: string; selected: string }> = {
-  "Airbnb":      {
-    idle:     "bg-rose-50   border-rose-200   text-rose-600   hover:bg-rose-100   hover:border-rose-400   hover:text-rose-700",
-    selected: "bg-rose-100  border-rose-500   text-rose-800   font-medium",
-  },
-  "Booking.com": {
-    idle:     "bg-sky-50    border-sky-200    text-sky-600    hover:bg-sky-100    hover:border-sky-400    hover:text-sky-700",
-    selected: "bg-sky-100   border-sky-500    text-sky-800    font-medium",
-  },
-  "MakeMyTrip":  {
-    idle:     "bg-amber-50  border-amber-200  text-amber-600  hover:bg-amber-100  hover:border-amber-400  hover:text-amber-700",
-    selected: "bg-amber-100 border-amber-500  text-amber-800  font-medium",
-  },
-  "Direct":      {
-    idle:     "bg-violet-50 border-violet-200 text-violet-600 hover:bg-violet-100 hover:border-violet-400 hover:text-violet-700",
-    selected: "bg-violet-100 border-violet-500 text-violet-800 font-medium",
-  },
-  "Other":       {
-    idle:     "bg-slate-50  border-slate-200  text-slate-500  hover:bg-slate-100  hover:border-slate-400  hover:text-slate-700",
-    selected: "bg-slate-100 border-slate-500  text-slate-700  font-medium",
-  },
-};
-
 // ── Property count options for select ────────────────────
 const PROPERTY_COUNTS = ["1", "2–5", "6–15", "16+"] as const;
 
@@ -115,7 +91,7 @@ export function LeadForm({ utmSource, utmMedium, utmCampaign }: LeadFormProps) {
     } else if (res.status === 200) {
       setSubmitted(true);                                        // honeypot triggered — show success to bot
     } else {
-      setError("Something went wrong. Please try again.");
+      setError("Your request was not sent. Please try again in a few minutes.");
       posthog?.capture("form_error", { error_type: "api_error" }); // PostHog: error event
     }
 
@@ -125,31 +101,26 @@ export function LeadForm({ utmSource, utmMedium, utmCampaign }: LeadFormProps) {
   // ── Success state ─────────────────────────────────────
   if (submitted) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xl p-8 text-center">
-        <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
-          <svg className="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
-        <h3 className="font-[family-name:var(--font-poppins)] font-semibold text-slate-900 text-xl mb-2">
-          You&apos;re on the list
+      <div className="panel p-6 sm:p-8 text-center">
+        <h3 className="font-[family-name:var(--font-poppins)] font-semibold text-[#13222e] text-xl mb-2">
+          Thank you, we have your request
         </h3>
-        <p className="text-slate-500 text-sm">
-          We&apos;ll reach out within 48 hours to set up a walkthrough.
+        <p className="quiet text-sm">
+          We write to you within 2 days.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-xl p-8">
+    <div className="panel p-6 sm:p-8">
 
       {/* Form heading */}
-      <h2 className="font-[family-name:var(--font-poppins)] font-bold text-2xl text-slate-900 mb-2">  {/* text-2xl fits on one line at card width */}
-        Ready to reconcile your properties?
+      <h2 className="font-[family-name:var(--font-poppins)] font-bold text-2xl text-[#13222e] mb-2">  {/* text-2xl fits on one line at card width */}
+        Ask for access
       </h2>
-      <p className="text-slate-500 text-sm mb-6">
-        We&apos;re onboarding early-access operators. No commitment — just a conversation.
+      <p className="quiet text-sm mb-6">
+        Leave your email and we write to you within 2 days. You don&apos;t have to buy anything.
       </p>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
@@ -165,10 +136,10 @@ export function LeadForm({ utmSource, utmMedium, utmCampaign }: LeadFormProps) {
           defaultValue=""
         />
 
-        {/* Work email (required) */}
+        {/* Your email (required) */}
         <div className="flex flex-col gap-1">
-          <label htmlFor="email" className="text-sm font-medium text-slate-700">
-            Work email <span className="text-red-500" aria-label="required">*</span>
+          <label htmlFor="email" className="text-sm font-medium text-[#13222e]">
+            Your email <span className="text-[#a01a57]" aria-label="required">*</span>
           </label>
           <input
             id="email"
@@ -180,27 +151,27 @@ export function LeadForm({ utmSource, utmMedium, utmCampaign }: LeadFormProps) {
             onChange={(e) => setEmail(e.target.value)}
             onFocus={handleFormStart}                            // trigger PostHog form_start event
             placeholder="you@company.com"
-            className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900
-                       placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30
-                       focus:border-emerald-500 transition-all duration-150"
+            className="rounded-lg border border-[#13425f]/40 bg-white px-3 py-2.5 text-sm text-[#13222e]
+                       placeholder:text-[#5a6b7d] focus:outline-none focus:ring-2 focus:ring-[#0b5f88]/30
+                       focus:border-[#0b5f88] transition-all duration-150"
           />
         </div>
 
         {/* Property count (optional) */}
         <div className="flex flex-col gap-1">
-          <label htmlFor="propertyCount" className="text-sm font-medium text-slate-700">
-            How many properties? <span className="text-slate-400 font-normal">(optional)</span>
+          <label htmlFor="propertyCount" className="text-sm font-medium text-[#13222e]">
+            How many homes do you rent out? <span className="quiet font-normal">(optional)</span>
           </label>
           <select
             id="propertyCount"
             name="propertyCount"
             value={propertyCount}
             onChange={(e) => setPropertyCount(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900
-                       focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500
-                       transition-all duration-150 bg-white"
+            className="rounded-lg border border-[#13425f]/40 bg-white px-3 py-2.5 text-sm text-[#13222e]
+                       focus:outline-none focus:ring-2 focus:ring-[#0b5f88]/30 focus:border-[#0b5f88]
+                       transition-all duration-150"
           >
-            <option value="">Select range…</option>
+            <option value="">Choose a number</option>
             {PROPERTY_COUNTS.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
@@ -209,8 +180,8 @@ export function LeadForm({ utmSource, utmMedium, utmCampaign }: LeadFormProps) {
 
         {/* Channels used (optional multi-select) */}
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm font-medium text-slate-700">
-            Channels you use <span className="text-slate-400 font-normal">(optional)</span>
+          <legend className="text-sm font-medium text-[#13222e]">
+            Where do your guests book? <span className="quiet font-normal">(optional)</span>
           </legend>
           <div className="flex flex-wrap gap-2">
             {CHANNELS.map((ch) => (
@@ -218,10 +189,8 @@ export function LeadForm({ utmSource, utmMedium, utmCampaign }: LeadFormProps) {
                 key={ch}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm cursor-pointer
                             transition-all duration-200 select-none
-                            ${channels.includes(ch)
-                              ? CHANNEL_STYLES[ch].selected
-                              : CHANNEL_STYLES[ch].idle
-                            }`}
+                            focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0b5f88]
+                            ${channels.includes(ch) ? "border-[#0b5f88] bg-[#0b5f88] font-medium text-white" : "border-[#13425f]/40 bg-white hover:border-[#0b5f88]"}`}
               >
                 <input
                   type="checkbox"
@@ -237,8 +206,8 @@ export function LeadForm({ utmSource, utmMedium, utmCampaign }: LeadFormProps) {
 
         {/* Message (optional) */}
         <div className="flex flex-col gap-1">
-          <label htmlFor="message" className="text-sm font-medium text-slate-700">
-            Tell us your ops challenge <span className="text-slate-400 font-normal">(optional)</span>
+          <label htmlFor="message" className="text-sm font-medium text-[#13222e]">
+            What goes wrong most often? <span className="quiet font-normal">(optional)</span>
           </label>
           <textarea
             id="message"
@@ -246,16 +215,16 @@ export function LeadForm({ utmSource, utmMedium, utmCampaign }: LeadFormProps) {
             rows={3}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="e.g. Double-books between Airbnb and Booking.com are killing us during peak season…"
-            className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900
-                       placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30
-                       focus:border-emerald-500 transition-all duration-150 resize-none"
+            placeholder="For example: the same weekend was sold on Airbnb and on Booking.com"
+            className="rounded-lg border border-[#13425f]/40 bg-white px-3 py-2.5 text-sm text-[#13222e]
+                       placeholder:text-[#5a6b7d] focus:outline-none focus:ring-2 focus:ring-[#0b5f88]/30
+                       focus:border-[#0b5f88] transition-all duration-150 resize-none"
           />
         </div>
 
         {/* Error feedback */}
         {error && (
-          <div role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+          <div role="alert" className="text-sm text-red-800 bg-red-50 border border-red-300 rounded-lg px-3 py-2">
             {error}
           </div>
         )}
@@ -264,18 +233,18 @@ export function LeadForm({ utmSource, utmMedium, utmCampaign }: LeadFormProps) {
         <button
           type="submit"
           disabled={loading || !email}
-          className="w-full py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white font-semibold
-                     text-base transition-all duration-150 hover:scale-105 disabled:opacity-50
-                     disabled:cursor-not-allowed disabled:hover:scale-100"
+          className="w-full py-3 rounded-full bg-[#00e5a0] hover:bg-[#5ff0c0] text-[#0f172a] font-semibold cursor-pointer
+                     text-base transition-colors duration-150 disabled:bg-[#aebcc7] disabled:text-[#33465b]
+                     disabled:cursor-not-allowed"
         >
-          {loading ? "Sending…" : "Request Early Access →"}
+          {loading ? "Sending…" : "Send"}
         </button>
 
         {/* Privacy / license note */}
-        <p className="text-center text-xs text-slate-400">
-          All rights reserved · Source visible on{" "}
+        <p className="text-center text-xs quiet">
+          The code is on{" "}
           <a href="https://github.com/deepan-mehta-analytics/stayops" target="_blank" rel="noopener noreferrer"
-             className="underline hover:text-slate-600">GitHub</a>
+             className="underline hover:no-underline">GitHub</a>
         </p>
 
       </form>

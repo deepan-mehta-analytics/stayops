@@ -1,58 +1,36 @@
-// ── Steps data ────────────────────────────────────────────
-const steps = [
-  {
-    number: "01",
-    title:  "Import your bookings",
-    body:   "Upload a CSV or paste your Google Sheets URL — all channels ingested in one go, duplicates automatically skipped.",
-  },
-  {
-    number: "02",
-    title:  "Engine detects conflicts",
-    body:   "Rule-based reconciliation flags every double-book, pricing anomaly, gap, and mismatch — instantly, before any human reviews.",
-  },
-  {
-    number: "03",
-    title:  "AI resolves flagged items",
-    body:   "Claude reads the full booking context, streams its reasoning, proposes the right action, and captures your decision for training.",
-  },
+// ── Three steps, and what else is in the app ──────────────
+const STEPS = [
+  { title: "Add your bookings", points: ["Upload a CSV file, or paste the link to a Google Sheet.", "Add the same file again at any time. Nothing is saved twice."] },
+  { title: "StayOps checks them", points: ["Every booking is compared with the others in the same home.", "You get a list of what to solve, with names and dates."] },
+  { title: "Ask AI, then you decide", points: ["The AI reads the bookings and suggests what to do.", "It also says how sure it is, from 0 to 100%."] },
 ];
 
-// ── How it works section ──────────────────────────────────
+const ALSO = [
+  "Nights sold, average price per night and revenue for the last 30 days",
+  "Guests leaving in the next 7 days, so you can plan the cleaning",
+  "Revenue for each home and each booking site",
+  "A summary written by AI every Monday, sent to Slack if you use it",
+];
+
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="bg-white py-20 px-6">
-      <div className="max-w-6xl mx-auto">
-
-        {/* Heading */}
-        <div className="text-center mb-16">
-          <h2 className="font-[family-name:var(--font-poppins)] font-bold text-4xl text-slate-900 mb-3">
-            From import to resolution in minutes
-          </h2>
-        </div>
-
-        {/* Steps row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-
-          {/* Connecting dashed line — visible on md+ only */}
-          <div className="hidden md:block absolute top-6 left-1/6 right-1/6 border-t-2 border-dashed border-slate-200 z-0" />
-
-          {steps.map((step) => (
-            <div key={step.number} className="relative z-10 flex flex-col items-center text-center gap-4">
-
-              {/* Step number badge */}
-              <div className="w-12 h-12 rounded-full bg-slate-900 flex items-center justify-center
-                              font-[family-name:var(--font-poppins)] font-bold text-white text-sm">
-                {step.number}
-              </div>
-
-              <h3 className="font-[family-name:var(--font-poppins)] font-semibold text-slate-900 text-lg">
-                {step.title}
-              </h3>
-              <p className="text-slate-500 text-sm leading-relaxed max-w-xs">{step.body}</p>
-
-            </div>
-          ))}
-        </div>
+    <section id="how-it-works" className="scroll-mt-24">
+      <h2 className="font-[family-name:var(--font-poppins)] text-3xl font-semibold tracking-tight">How it works</h2>
+      <ol className="mt-8 grid gap-8 md:grid-cols-3">
+        {STEPS.map((step, index) => (
+          <li key={step.title} className="border-t-[3px] border-[#0b5f88] pt-4">
+            <h3 className="flex items-baseline gap-3 text-lg font-semibold"><span className="text-3xl font-bold text-[#0b5f88]">{index + 1}</span>{step.title}</h3>
+            <ul className="mt-2 list-disc space-y-2 pl-5 leading-relaxed">
+              {step.points.map((point) => <li key={point}>{point}</li>)}
+            </ul>
+          </li>
+        ))}
+      </ol>
+      <div className="panel mt-10 p-6">
+        <h3 className="text-lg font-semibold">You also see</h3>
+        <ul className="mt-3 grid list-disc gap-x-12 gap-y-2 pl-5 leading-relaxed md:grid-cols-2">
+          {ALSO.map((point) => <li key={point}>{point}</li>)}
+        </ul>
       </div>
     </section>
   );

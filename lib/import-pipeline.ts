@@ -58,14 +58,14 @@ export async function processImportRows(
 
     // Validate required fields are present
     if (!row.property_name || !row.channel || !row.guest_name || !row.check_in || !row.check_out) {
-      errors.push(`Row ${rowNum}: missing required field (property_name, channel, guest_name, check_in, check_out)`);
+      errors.push(`Row ${rowNum}: one of these is empty: property_name, channel, guest_name, check_in, check_out`);
       continue;
     }
 
     // Resolve property by name (case-insensitive)
     const prop = propByName.get(row.property_name.toLowerCase());
     if (!prop) {
-      errors.push(`Row ${rowNum}: property "${row.property_name}" not found — add it to the properties table first`);
+      errors.push(`Row ${rowNum}: there is no home called "${row.property_name}". Check the spelling`);
       continue;
     }
 
@@ -120,7 +120,8 @@ export async function processImportRows(
         skipped++;                                     // hash already exists — row is a duplicate
       }
     } catch (err) {
-      errors.push(`Row ${rowNum}: ${String(err)}`);
+      console.error(`[import] row ${rowNum}:`, err);   // full reason for the log only
+      errors.push(`Row ${rowNum}: not saved. Check the dates (like 2027-01-31) and the prices`);
     }
   }
 

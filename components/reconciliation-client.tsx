@@ -4,6 +4,9 @@
 import { useState } from "react";                                        // state hook
 import { useRouter } from "next/navigation";                             // for router.refresh() after resolve
 import { Zap } from "lucide-react";                                     // analyze affordance icon
+import { readableDates } from "@/lib/stay-calendar";                     // dates in words
+import { CONFLICT_NAMES } from "@/components/console/conflict-types";     // names people see
+import { StatCard } from "@/components/console/stat-card";               // number cards
 import ConflictSlideOver from "@/components/conflict-slide-over";        // AI slide-over panel
 
 // ── Serialised flag row ────────────────────────────────────
@@ -25,26 +28,19 @@ interface ReconciliationClientProps {
   orphanCount:   number;    // count of orphan_night flags
   openConflicts: number;    // count of open conflict flags (for subtitle)
   recoverable:   number;    // sum of open gap values in $ (for subtitle)
+  readOnly:      boolean;   // demo visitors: look, don't change
 }
 
 // ── Badge colour map ───────────────────────────────────────
 const TYPE_STYLES: Record<string, string> = {
-  duplicate:      "bg-yellow-100 text-yellow-800",  // yellow for duplicates
-  double_book:    "bg-red-100 text-red-800",        // red for double-bookings
-  gap:            "bg-blue-100 text-blue-800",      // blue for opportunities
-  price_mismatch: "bg-purple-100 text-purple-800",  // purple for price issues
-};
-
-// ── Human labels ───────────────────────────────────────────
-const TYPE_LABELS: Record<string, string> = {
-  duplicate:      "Duplicate",       // same booking from two channels
-  double_book:    "Double-booked",   // two guests on same dates
-  gap:            "Opportunity",     // unsold inventory window
-  price_mismatch: "Price mismatch",  // nightly rate >25% off base
+  duplicate:      "border border-[#7d4f0c]/40 bg-[#7d4f0c]/10 text-[#6b430a]",  // yellow for duplicates
+  double_book:    "border border-[#b01e60]/40 bg-[#b01e60]/10 text-[#a01a57]",        // red for double-bookings
+  gap:            "border border-[#0b5f88]/40 bg-[#0b5f88]/10 text-[#0b5f88]",      // blue for opportunities
+  price_mismatch: "border border-[#5b3fb0]/40 bg-[#5b3fb0]/10 text-[#5b3fb0]",  // purple for price issues
 };
 
 export default function ReconciliationClient({
-  conflicts, opportunities, orphanCount, openConflicts, recoverable,
+  conflicts, opportunities, orphanCount, openConflicts, recoverable, readOnly,
 }: ReconciliationClientProps) {
   const router = useRouter();                                            // navigation helper for refresh
 
@@ -57,40 +53,40 @@ export default function ReconciliationClient({
   }
 
   return (
-    <div className="flex gap-4 items-start">                            {/* side-by-side: table + AI panel */}
+    <div className="flex flex-col gap-6 items-stretch lg:flex-row lg:items-start">                            {/* table and AI panel: side by side, or one above the other on a phone */}
 
       {/* ── Main content ─────────────────────────── */}
       <div className="flex flex-col gap-8 flex-1 min-w-0">             {/* flex-1 shrinks when panel is present */}
 
-        {/* Subtitle */}
-        <p className="text-sm text-zinc-500 -mt-4">
-          {openConflicts} conflict{openConflicts === 1 ? "" : "s"} need action ·{" "}
-          {opportunities.length} revenue opportunit{opportunities.length === 1 ? "y" : "ies"} worth ~${recoverable.toLocaleString()} ·{" "}
-          {orphanCount} orphan night{orphanCount === 1 ? "" : "s"}
-        </p>
+        {/* numbers */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <StatCard edge={openConflicts > 0 ? "pink" : "green"} label="Booking conflicts" value={String(openConflicts)} note={openConflicts > 0 ? "to solve" : "nothing to solve"} />
+          <StatCard edge="green" label="Value of empty nights" value={`$${recoverable.toLocaleString("en-US")}`} note={`at the normal price, in ${opportunities.length} ${opportunities.length === 1 ? "gap" : "gaps"} of 2 or 3 nights`} />
+          <StatCard edge="blue" label="Single empty nights" value={String(orphanCount)} note="often too short to sell" />
+        </div>
 
         {/* ── Conflicts section ────────────────────── */}
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">
-            Conflicts <span className="text-zinc-400 font-normal">— need action</span>
+            Conflicts to solve
           </h2>
           {conflicts.length === 0 ? (
-            <div className="rounded-lg border border-green-200 bg-green-50 p-6 text-center">
-              <p className="text-green-700 text-sm">No conflicts — all bookings reconcile cleanly.</p>
+            <div className="panel p-6">
+              <p className="text-sm">No conflicts. Every booking has its own nights and a normal price.</p>
             </div>
           ) : (
-            <div className="rounded-lg border border-zinc-200 bg-white table-card overflow-hidden">
+            <div className="panel panel-table">
               <table className="w-full text-sm">
-                <thead className="bg-[#E9ECEF]">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3 text-left font-semibold text-zinc-700">Type</th>
-                    <th className="px-4 py-3 text-left font-semibold text-zinc-700">Reason</th>
-                    <th className="px-4 py-3 text-left font-semibold text-zinc-700">Status</th>
-                    <th className="px-4 py-3 text-left font-semibold text-zinc-700">Detected</th>
-                    <th className="px-4 py-3 text-left font-semibold text-violet-600">AI</th>  {/* analyze column */}
+                    <th className="px-4 py-3 text-left font-semibold">What is wrong</th>
+                    <th className="px-4 py-3 text-left font-semibold">Details</th>
+                    <th className="px-4 py-3 text-left font-semibold">Status</th>
+                    <th className="px-4 py-3 text-left font-semibold">Found on</th>
+                    <th className="px-4 py-3 text-left font-semibold text-[#5b3fb0]">AI help</th>  {/* analyze column */}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#13425f]/15">
                   {conflicts.map((flag) => {
                     const isSelected = selectedFlag?.id === flag.id;    // highlight selected row
                     return (
@@ -99,25 +95,25 @@ export default function ReconciliationClient({
                         onClick={() => selectFlag(flag)}                // whole row clickable
                         className={`cursor-pointer transition-colors ${
                           isSelected
-                            ? "bg-violet-50"                            // violet tint when selected
-                            : "bg-white hover:bg-stone-50"
+                            ? "bg-[#5b3fb0]/15"                            // violet tint when selected
+                            : ""
                         }`}
                       >
                         <td className="px-4 py-3 whitespace-nowrap">
                           <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${TYPE_STYLES[flag.type] ?? ""}`}>
-                            {TYPE_LABELS[flag.type] ?? flag.type}
+                            {CONFLICT_NAMES[flag.type] ?? flag.type}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-zinc-700 max-w-sm truncate">{flag.reason}</td>
+                        <td className="px-4 py-3 min-w-56">{readableDates(flag.reason ?? "")}</td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
                             flag.status === "open"
-                              ? "bg-zinc-100 text-zinc-600"
-                              : "bg-green-100 text-green-700"
-                          }`}>{flag.status}</span>
+                              ? "border border-[#13425f]/30 bg-white/60"
+                              : "border border-[#0b6b4b]/40 bg-[#0b6b4b]/10 text-[#0b6b4b]"
+                          }`}>{flag.status === "open" ? "To do" : flag.status === "ignored" ? "Ignored" : "Solved"}</span>
                         </td>
-                        <td className="px-4 py-3 text-zinc-400 text-xs whitespace-nowrap">
-                          {new Date(flag.createdAt).toLocaleDateString()}
+                        <td className="px-4 py-3 quiet text-xs whitespace-nowrap">
+                          {new Date(flag.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
                         </td>
                         {/* ⚡ Analyze pill — explicit AI affordance */}
                         <td className="px-4 py-3 whitespace-nowrap">
@@ -125,12 +121,12 @@ export default function ReconciliationClient({
                             onClick={(e) => { e.stopPropagation(); selectFlag(flag); }}
                             className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all duration-150 ${
                               isSelected
-                                ? "bg-violet-600 text-white"                                       // selected: filled violet
-                                : "bg-white border border-violet-200 text-violet-600 hover:bg-violet-50 hover:border-violet-400"  // idle: white bg so Zap amber shows
+                                ? "bg-[#5b3fb0] text-white"                                       // selected: filled violet
+                                : "bg-white/70 border border-[#5b3fb0]/50 text-[#5b3fb0] hover:bg-white hover:border-[#5b3fb0]"  // idle: white bg so Zap amber shows
                             }`}
                           >
-                            <Zap className={`w-3 h-3 ${isSelected ? "text-white" : "text-amber-500"}`} />
-                            {isSelected ? "Selected" : "Analyze"}
+                            <Zap className={`w-3 h-3 ${isSelected ? "text-white" : "text-[#b86e00]"}`} />
+                            {isSelected ? "Chosen" : "Ask AI"}
                           </button>
                         </td>
                       </tr>
@@ -145,35 +141,29 @@ export default function ReconciliationClient({
         {/* ── Opportunities section ────────────────── */}
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">
-            Opportunities <span className="text-zinc-400 font-normal">— unsold inventory to capture</span>
+            Empty nights you can still sell
           </h2>
           {opportunities.length === 0 ? (
-            <p className="text-sm text-zinc-400">No open revenue windows right now.</p>
+            <p className="text-sm quiet">No gaps of 2 or 3 nights between guests right now.</p>
           ) : (
-            <div className="rounded-lg border border-zinc-200 bg-white table-card overflow-hidden">
+            <div className="panel panel-table">
               <table className="w-full text-sm">
-                <thead className="bg-[#E9ECEF]">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3 text-left font-semibold text-zinc-700">Window</th>
-                    <th className="px-4 py-3 text-left font-semibold text-zinc-700">Detail</th>
-                    <th className="px-4 py-3 text-right font-semibold text-zinc-700">Recoverable</th>
-                    <th className="px-4 py-3 text-left font-semibold text-zinc-700">Detected</th>
+                    <th className="px-4 py-3 text-left font-semibold">Details</th>
+                    <th className="px-4 py-3 text-right font-semibold">Normal price</th>
+                    <th className="px-4 py-3 text-left font-semibold">Found on</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#13425f]/15">
                   {opportunities.map((flag) => (
-                    <tr key={flag.id} className="bg-white hover:bg-stone-50 transition-colors">
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${TYPE_STYLES.gap}`}>
-                          {TYPE_LABELS.gap}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-zinc-700 max-w-sm truncate">{flag.reason}</td>
+                    <tr key={flag.id}>
+                      <td className="px-4 py-3 min-w-56">{readableDates(flag.reason ?? "")}</td>
                       <td className="px-4 py-3 text-right font-medium whitespace-nowrap">
-                        ~${Number(flag.estimatedValue ?? 0).toLocaleString()}
+                        ${Number(flag.estimatedValue ?? 0).toLocaleString()}
                       </td>
-                      <td className="px-4 py-3 text-zinc-400 text-xs whitespace-nowrap">
-                        {new Date(flag.createdAt).toLocaleDateString()}
+                      <td className="px-4 py-3 quiet text-xs whitespace-nowrap">
+                        {new Date(flag.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
                       </td>
                     </tr>
                   ))}
@@ -183,19 +173,13 @@ export default function ReconciliationClient({
           )}
         </section>
 
-        {/* ── Orphan footnote ──────────────────────── */}
-        {orphanCount > 0 && (
-          <p className="text-xs text-zinc-400">
-            +{orphanCount} orphan night{orphanCount === 1 ? "" : "s"} (1-night windows, not actionable under a typical 2-night minimum).
-          </p>
-        )}
-
       </div>
 
       {/* ── AI panel — always visible; shows empty state until a row is selected ── */}
       <ConflictSlideOver
         key={selectedFlag?.id ?? "empty"}                               // remount on flag change to reset internal state
         flag={selectedFlag}
+        readOnly={readOnly}
         onClose={() => setSelectedFlag(null)}
         onResolved={() => { setSelectedFlag(null); router.refresh(); }}
       />

@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -48,9 +48,9 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* ── Theme F: mint primary, warm alabaster bg — premium hospitality palette ── */
+/* ── Base colours ── */
 :root {
-  --background: oklch(0.963 0.006 75);               /* ≈ #F4F3EF — warm alabaster, reduces eye strain */
+  --background: oklch(0.963 0.006 75);               /* page */
   --foreground: oklch(0.146 0.004 265);              /* ≈ #212529 — deep charcoal, softer than pure black */
   --card: oklch(1 0 0);                              /* pure white cards pop off #f8fafc bg */
   --card-foreground: oklch(0.145 0 0);
@@ -130,10 +130,52 @@
   }
 }
 
-/* ── Table card — subtle blurry drop shadow separates white container from warm page bg ── */
-.table-card {
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+/* ── Page styles ──────────────────────────────────────── */
+.console {
+  --ink: #13222e;                                    /* main words */
+  --quiet: #3b4e64;                                  /* explanations */
+  --line: rgb(19 44 66 / 0.16);                      /* thin lines */
+  --edge: #0b5f88;                                   /* set per card */
+  background: #c3cdd5;
+  color: var(--ink);
 }
+.console .quiet { color: var(--quiet); }
+
+/* Card */
+.console .panel {
+  border: 1px solid var(--line);
+  border-bottom: 3px solid var(--edge);
+  border-radius: 1rem;
+  background:
+    radial-gradient(28rem circle at var(--mouse-x, 50%) var(--mouse-y, 120%), color-mix(in srgb, var(--edge) var(--glow, 9%), transparent), transparent),
+    #e9edf0;
+  box-shadow: 0 14px 24px -18px rgb(14 34 52 / 0.65);
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+.console .panel:hover {
+  --glow: 17%;
+  box-shadow: 0 16px 30px -14px color-mix(in srgb, var(--edge) 50%, transparent);
+}
+
+/* Tables inside a card: scroll sideways on a phone, never the whole page */
+.console .panel-table { overflow-x: auto; }
+.console .panel-table thead { background: rgb(19 44 66 / 0.09); }
+.console .panel-table tbody tr { transition: background-color 0.15s; }
+.console .panel-table tbody tr:hover { background: rgb(11 95 136 / 0.09); }
+
+/* Drawing area and side panel */
+.console .window {
+  border: 1px solid rgb(255 230 196 / 0.55);
+  border-bottom: 3px solid #ffe6c4;
+  border-radius: 1rem;
+  background: radial-gradient(90% 100% at 50% 100%, #1c4664, #0c1c2c);
+  color: #eaf6ff;
+  box-shadow: 0 0 22px rgb(214 142 40 / 0.26), 0 20px 34px -22px rgb(12 28 44 / 0.8);
+}
+.console .window .quiet { color: #b3cbdc; }
+
+.console :is(a, button, input):focus-visible { outline: 2px solid var(--edge); outline-offset: 2px; }
+.console :is(.window, .menu) :is(a, button, input):focus-visible { outline-color: #ffe6c4; }
 
 /* ── Marketing page animations ──────────────────────────── */
 

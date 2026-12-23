@@ -39,8 +39,8 @@ describe("guarded API routes", () => {
     }
   }
 
-  it("ai/analyze returns 401 signed out, without database or AI call", async () => {
-    vi.mocked(requireUser).mockResolvedValue(refuse(401));               // refuse
+  it("ai/analyze spends nothing when refused", async () => {
+    vi.mocked(requireUser).mockResolvedValue(refuse(401));               // a stranger (demo visitors: see recordings.test.ts)
     const { POST } = await import("@/app/api/ai/analyze/route");         // the route that costs money
     expect((await POST(request())).status).toBe(401);                    // refused
     expect(createDb).not.toHaveBeenCalled();                             // nothing read
@@ -52,10 +52,10 @@ describe("guarded API routes", () => {
   });
 
   it("every API route has a check, so a new one can't be forgotten", () => {
-    const PUBLIC = [join("app", "api", "leads", "route.ts")];            // the contact form is open on purpose
+    const PUBLIC = ["leads", "demo/start", "demo/end"].map((name) => join("app", "api", name, "route.ts")); // open on purpose: contact form, demo pass
     const routes = readdirSync("app/api", { recursive: true, encoding: "utf8" }).filter((f) => /route\.tsx?$/.test(f)).map((f) => join("app", "api", f)); // all route files
     expect(routes.length).toBeGreaterThan(5);                            // the search itself works
-    const open = routes.filter((f) => !PUBLIC.includes(f) && !/requireUser\(|requireWriter\(|CRON_SECRET/.test(readFileSync(f, "utf8"))); // no check inside
+    const open = routes.filter((f) => !PUBLIC.includes(f) && !/requireUser\(|requireWriter\(|isCronCall\(/.test(readFileSync(f, "utf8"))); // no check inside
     expect(open).toEqual([]);                                            // none
   });
 });

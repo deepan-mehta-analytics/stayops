@@ -58,3 +58,7 @@ notebooklm/
 next-env.d.ts
 
 .vercel
+
+# browser test output
+/test-results/
+/playwright-report/

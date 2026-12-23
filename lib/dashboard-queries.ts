@@ -1,7 +1,8 @@
 // ── Dashboard query functions ──────────────────────────────
 import { type Db } from "@/db/index";                 // DB type
 import * as schema from "@/db/schema";                // table definitions
-import { eq, ne, and, gte, lte, inArray } from "drizzle-orm";  // query helpers
+import { eq, ne, and, gt, gte, lt, lte, inArray } from "drizzle-orm";  // query helpers
+import { addDays } from "@/lib/stay-calendar";          // date arithmetic
 
 // ── Rolling-window date helpers ────────────────────────────
 function windowStart(): string {                       // 30 days ago as YYYY-MM-DD
@@ -168,4 +169,31 @@ export async function getOpenConflictCount(db: Db): Promise<number> {
       )
     );
   return rows.length;                                 // number of open conflicts (not opportunities)
+}
+
+// ── Homes and stays for the calendar drawing ───────────────
+export async function getStayCalendar(db: Db, nights = 14) {
+  const today = todayStr();                                              // first column
+  const [homes, stays] = await Promise.all([
+    db.select({ name: schema.properties.name }).from(schema.properties).orderBy(schema.properties.name), // also homes without bookings
+    db
+      .select({
+        id:           schema.bookings.id,
+        propertyName: schema.properties.name,
+        guestName:    schema.bookings.guestName,
+        checkIn:      schema.bookings.checkIn,
+        checkOut:     schema.bookings.checkOut,
+        channelName:  schema.bookings.channelName,
+      })
+      .from(schema.bookings)
+      .innerJoin(schema.properties, eq(schema.bookings.propertyId, schema.properties.id))
+      .where(
+        and(
+          ne(schema.bookings.status, "cancelled"),                       // cancelled stays free the night
+          gt(schema.bookings.checkOut, today),                           // still here tonight, or later
+          lt(schema.bookings.checkIn, addDays(today, nights))            // arrives before the last column
+        )
+      ),
+  ]);
+  return { today, homes: homes.map((home) => home.name), stays };        // ready to draw
 }

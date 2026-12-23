@@ -4,14 +4,12 @@
 // Also reachable via an external cron-job.com monitor as a redundant
 // backup (needs its own custom Authorization header configured there
 // to actually pass the check below, or it'll just get a harmless 401).
+import { isCronCall } from "@/lib/auth/is-cron-call";                     // scheduler check
 import { createDb } from "@/db/index";                  // Drizzle DB factory (postgres.js + SSL)
 import { sql }      from "drizzle-orm";                 // raw SQL template tag
 
 async function ping(req: Request) {
-  const secret = process.env.CRON_SECRET;               // expected secret from env
-  if (req.headers.get("authorization") !== `Bearer ${secret}`) { // verify caller signature
-    return new Response("Unauthorized", { status: 401 }); // reject if wrong or missing
-  }
+  if (!isCronCall(req)) return new Response("Unauthorized", { status: 401 }); // only the scheduler
 
   const db = createDb();                                // open DB connection
   await db.execute(sql`SELECT 1`);                      // minimal ping — keeps Supabase active

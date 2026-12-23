@@ -1,4 +1,5 @@
 import type { Metadata } from "next";                           // Next.js metadata type
+import { CornerLight } from "@/components/console/corner-light"; // effect on cards
 import { Poppins } from "next/font/google";                    // Poppins via next/font (self-hosted at build)
 
 // ── Poppins — headings only; body inherits Geist from root layout ──
@@ -11,18 +12,18 @@ const poppins = Poppins({
 
 // ── Marketing page metadata ───────────────────────────────
 export const metadata: Metadata = {
-  title:       "StayOps — AI-Powered STR Operations Console",  // OG + browser tab
-  description: "Reconcile bookings, resolve conflicts, and automate ops reports for multi-property short-term rental operators. Airbnb, Booking.com, MakeMyTrip, and direct — unified.",
+  title:       "StayOps: find double bookings before your guests do",  // OG + browser tab
+  description: "Your bookings from Airbnb, Booking.com and direct guests in one list. See which nights were sold twice and which are still empty.",
   openGraph: {
-    title:       "StayOps — AI-Powered STR Operations Console",
-    description: "Reconcile bookings, resolve conflicts, and automate ops reports for multi-property STR operators.",
+    title:       "StayOps: find double bookings before your guests do",
+    description: "See which nights were sold twice and which are still empty.",
     url:         "https://stayops-five.vercel.app",
     type:        "website",
     siteName:    "StayOps",
   },
   twitter: {
     card:  "summary_large_image",                              // large image card on Twitter/X
-    title: "StayOps — AI-Powered STR Operations Console",
+    title: "StayOps: find double bookings before your guests do",
   },
 };
 
@@ -31,7 +32,8 @@ export default function MarketingLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <div className={`${poppins.variable} bg-white text-slate-900`}>
+    <div className={`${poppins.variable} console min-h-screen`}>
+      <CornerLight />                                           {/* effect only */}
       {children}
     </div>
   );

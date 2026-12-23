@@ -6,6 +6,8 @@
 import { createServerClient }              from "@supabase/ssr";               // middleware-compatible client factory
 import { NextResponse, type NextRequest }  from "next/server";                 // Next.js edge request/response types
 
+import { DEMO_COOKIE, isDemoPass }        from "@/lib/demo/demo-pass";      // read-only demo pass
+
 // ── Routes that require authentication ───────────────────────────────────────
 const PROTECTED_PREFIXES = ["/dashboard", "/bookings", "/reconciliation", "/reports"]; // all (app) route paths
 
@@ -46,7 +48,8 @@ export async function proxy(request: NextRequest) {
   const isProtected = PROTECTED_PREFIXES.some((prefix) =>
     pathname.startsWith(prefix)                                                // prefix-match all (app) routes
   );
-  if (isProtected && !user) {
+  const isDemo = isDemoPass(request.cookies.get(DEMO_COOKIE)?.value);         // demo visitors may look at every console page
+  if (isProtected && !user && !isDemo) {
     const loginUrl = new URL("/login", request.url);                           // build absolute login URL
     loginUrl.searchParams.set("next", pathname);                               // preserve intended destination
     return NextResponse.redirect(loginUrl);                                    // redirect unauthenticated request

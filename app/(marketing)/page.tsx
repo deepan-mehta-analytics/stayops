@@ -1,78 +1,69 @@
-import { Suspense }         from "react";                          // required for PostHogProvider (uses useSearchParams internally)
-import { MarketingNav }     from "@/components/marketing/marketing-nav";       // sticky transparent nav
-import { PropertyBanner }   from "@/components/marketing/property-banner";     // full-width AI-generated property image banner
-import { Hero }             from "@/components/marketing/hero";                // dark gradient hero
-import { MetricsStrip }     from "@/components/marketing/metrics-strip";       // animated counters
-import { FeaturesGrid }     from "@/components/marketing/features-grid";       // 6 feature cards
-import { HowItWorks }       from "@/components/marketing/how-it-works";        // 3-step section
-import { SocialProof }      from "@/components/marketing/social-proof";        // testimonial card
-import { LeadForm }         from "@/components/marketing/lead-form";           // lead capture form
-import { PostHogProvider }  from "@/components/marketing/posthog-provider";    // PostHog context
+import { Suspense }        from "react";                                 // PostHogProvider reads the address in the browser
+import { StayCalendar }    from "@/components/console/stay-calendar";    // the same calendar as in the app
+import { ViewDemoButton }  from "@/components/demo/view-demo-button";    // opens the demo
+import { ConflictExamples } from "@/components/marketing/conflict-examples"; // four problems, drawn
+import { exampleStays, EXAMPLE_HOMES } from "@/components/marketing/example-stays"; // made-up bookings
+import { HowItWorks }      from "@/components/marketing/how-it-works";   // three steps
+import { LeadForm }        from "@/components/marketing/lead-form";      // contact form
+import { MarketingNav }    from "@/components/marketing/marketing-nav";  // menu
+import { PostHogProvider } from "@/components/marketing/posthog-provider"; // visitor statistics
+import { PropertyBanner }  from "@/components/marketing/property-banner"; // photos
 
-// ── Landing page — reads UTM params server-side ───────────
+// ── Landing page ──────────────────────────────────────────
 export default async function LandingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ utm_source?: string; utm_medium?: string; utm_campaign?: string }>; // Next.js 16 async searchParams — must be awaited
+  searchParams: Promise<{ utm_source?: string; utm_medium?: string; utm_campaign?: string }>; // campaign names in the address
 }) {
-  const params = await searchParams;                             // await the async searchParams promise
-  const utmSource   = params.utm_source;                        // UTM source — captured before client hydration strips URL
-  const utmMedium   = params.utm_medium;                        // UTM medium — passed down to form
-  const utmCampaign = params.utm_campaign;                      // UTM campaign — passed down to form
+  const params = await searchParams;                                     // must be awaited
+  const today = new Date().toISOString().slice(0, 10);                   // the example starts today
 
   return (
-    // PostHogProvider must be inside Suspense — it uses useSearchParams internally
     <Suspense fallback={null}>
       <PostHogProvider>
+        <MarketingNav />
+        <PropertyBanner />
 
-        <MarketingNav />                                         {/* sticky transparent nav — overlays banner */}
+        <main className="mx-auto flex max-w-6xl flex-col gap-20 px-4 pb-20 sm:px-6">
 
-        <PropertyBanner />                                       {/* full-bleed AI triptych — beach, mountain, city */}
-
-        <Hero
-          utmSource={utmSource}
-          utmMedium={utmMedium}
-          utmCampaign={utmCampaign}
-        />                                                       {/* full-viewport dark gradient hero */}
-
-        <MetricsStrip />                                         {/* 3 animated counters — viewport-triggered */}
-
-        <FeaturesGrid />                                         {/* 6 feature cards with stagger animation (id="features") */}
-
-        <HowItWorks />                                           {/* 3-step flow section (id="how-it-works") */}
-
-        <SocialProof />                                          {/* Goa operator testimonial card */}
-
-        {/* Lead capture form section */}
-        <section id="lead-form" className="bg-slate-50 py-20 px-6">
-          <div className="max-w-xl mx-auto">         {/* widened from max-w-lg so heading fits on one line */}
-            <LeadForm
-              utmSource={utmSource}
-              utmMedium={utmMedium}
-              utmCampaign={utmCampaign}
-            />                                                   {/* form with PostHog funnel tracking */}
-          </div>
-        </section>
-
-        {/* Footer */}
-        <footer className="bg-slate-950 text-slate-500 py-8 px-6">
-          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
-            <span>StayOps · © 2026 Deepan Mehta · All rights reserved</span>
-            <div className="flex items-center gap-4">
-              <a
-                href="https://github.com/deepan-mehta-analytics/stayops"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-slate-300 transition-colors"
-              >
-                GitHub ↗
-              </a>
-              <span className="text-slate-700">·</span>
-              <span>Built with Claude Code</span>
+          {/* What it does, and a look at it */}
+          <section className="pt-6">
+            <div className="grid items-end gap-6 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
+              <h1 className="font-[family-name:var(--font-poppins)] text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
+                Find double bookings before your guests do
+              </h1>
+              <div className="flex flex-col gap-5">
+                <p className="quiet text-lg leading-relaxed">
+                  StayOps puts your bookings from Airbnb, Booking.com and direct guests in one list. You see which nights were sold twice, and which are still empty.
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <ViewDemoButton className="rounded-full bg-[#00e5a0] px-6 py-3 font-semibold text-[#0f172a] transition-colors hover:bg-[#5ff0c0]" />
+                  <a href="#lead-form" className="rounded-full border-2 border-[#0b5f88] px-6 py-2.5 font-semibold text-[#0b5f88] transition-colors hover:bg-[#0b5f88] hover:text-white">Ask for access</a>
+                </div>
+              </div>
             </div>
+            <div className="mt-8"><StayCalendar homes={EXAMPLE_HOMES} stays={exampleStays(today)} today={today} /></div>
+            <p className="quiet mt-3 text-sm">An example with made-up bookings. The demo has more, and you don&apos;t need an account.</p>
+          </section>
+
+          <ConflictExamples />
+          <HowItWorks />
+
+          {/* Contact form */}
+          <section id="lead-form" className="mx-auto w-full max-w-xl scroll-mt-24">
+            <LeadForm utmSource={params.utm_source} utmMedium={params.utm_medium} utmCampaign={params.utm_campaign} />
+          </section>
+        </main>
+
+        <footer className="border-t border-[#13425f]/20 px-6 py-6">
+          <div className="quiet mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-sm sm:flex-row">
+            <span>© 2026 Deepan Mehta. All rights reserved.</span>
+            <span className="flex gap-6">
+              <a href="https://github.com/deepan-mehta-analytics/stayops" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:no-underline">Code on GitHub</a>
+              <span>Built with Claude Code</span>
+            </span>
           </div>
         </footer>
-
       </PostHogProvider>
     </Suspense>
   );

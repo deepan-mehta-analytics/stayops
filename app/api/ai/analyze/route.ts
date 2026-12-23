@@ -1,32 +1,46 @@
 // ── Streaming analysis route ──────────────────────────────
-import { requireUser } from "@/lib/auth/require-user";                   // sign-in check
+// Real accounts get a live analysis. Demo visitors get a recorded one, so they never spend money.
+import { eq, inArray } from "drizzle-orm";                               // query helpers
+import { z } from "zod";                                                 // input check
 import { createDb } from "@/db/index";                                   // DB factory
 import * as schema from "@/db/schema";                                   // table definitions
-import { eq } from "drizzle-orm";                                        // equality operator
-import { streamAnalysis } from "@/lib/ai-agent";                         // agentic loop function
+import { streamAnalysis } from "@/lib/ai-agent";                         // live agent
+import { requireUser } from "@/lib/auth/require-user";                   // sign-in check
+import recorded from "@/lib/demo/recorded-analyses.json";                // recorded runs
+import { exactRecordingKey, findRecording, NOT_RECORDED, replayStream, type RecordingFile } from "@/lib/demo/recordings"; // replay
+
+const Input = z.object({ flagId: z.uuid() });                            // what the panel sends
+const HEADERS = { "Content-Type": "text/plain; charset=utf-8" };         // one JSON event on each line
 
 export async function POST(req: Request) {
   const guard = await requireUser();                                     // who is asking?
-  if ("response" in guard) return guard.response;                        // refuse before reading, writing or spending
+  if ("response" in guard) return guard.response;                        // refuse before reading or spending
 
-  const { flagId } = await req.json();                                   // extract flagId from request body
+  const input = Input.safeParse(await req.json().catch(() => null));     // also survives an empty request
+  if (!input.success) return new Response("Conflict id missing or not valid", { status: 400 }); // clear refusal
 
-  const db   = createDb();                                               // open DB connection
-  const rows = await db                                                  // fetch the flag
+  const db = createDb();                                                 // open DB connection
+  const [flag] = await db                                                // fetch the conflict
     .select()
     .from(schema.reconciliationFlags)
-    .where(eq(schema.reconciliationFlags.id, flagId))                    // filter by ID
-    .limit(1);                                                           // expect at most one row
-  const flag = rows[0];                                                  // unwrap array
+    .where(eq(schema.reconciliationFlags.id, input.data.flagId))
+    .limit(1);
+  if (!flag) return new Response("Flag not found", { status: 404 });     // it must exist
 
-  if (!flag) return new Response("Flag not found", { status: 404 });    // guard: flag must exist
+  // ── Demo visitor: replay ─────────────────────────────────
+  if (guard.user.isDemo) {
+    const guests = await db                                              // names find the exact recording
+      .select({ guestName: schema.bookings.guestName })
+      .from(schema.bookings)
+      .where(inArray(schema.bookings.id, flag.bookingIds));
+    const found = findRecording(recorded as RecordingFile, flag.type, exactRecordingKey(flag.type, guests.map((guest) => guest.guestName))); // exact, example or nothing
+    return new Response(
+      replayStream([{ type: "label", text: found?.label ?? NOT_RECORDED }, ...(found?.events ?? [{ type: "done" as const }])]).pipeThrough(new TextEncoderStream()), // label first, sent as bytes
+      { headers: HEADERS },
+    );
+  }
 
-  const stream = await streamAnalysis(                                   // run the agentic loop
-    { id: flag.id, type: flag.type, reason: flag.reason, bookingIds: flag.bookingIds }, // flag context
-    db,                                                                  // DB for tool calls
-  );
-
-  return new Response(stream, {                                          // stream response to client
-    headers: { "Content-Type": "text/plain; charset=utf-8" },           // newline-delimited JSON
-  });
+  // ── Real account: live agent ─────────────────────────────
+  const stream = await streamAnalysis({ id: flag.id, type: flag.type, reason: flag.reason, bookingIds: flag.bookingIds }, db);
+  return new Response(stream.pipeThrough(new TextEncoderStream()), { headers: HEADERS });
 }

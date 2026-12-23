@@ -2,16 +2,13 @@
 "use client";                                                            // client component — manages stream state
 
 import { useState } from "react";                                        // local state hook
+import type { StreamEvent } from "@/lib/ai-agent";                       // events sent by /api/ai/analyze (type only)
+import { CONFLICT_NAMES } from "@/components/console/conflict-types";     // names people see
+import { readableDates } from "@/lib/stay-calendar";                     // dates in words
 import { Sparkles } from "lucide-react";                                 // empty-state icon
 
 // ── Types ─────────────────────────────────────────────────
-type PanelState = "idle" | "streaming" | "proposal";                    // three states of the AI panel
-
-type StreamEvent =                                                       // events emitted by /api/ai/analyze
-  | { type: "text"; content: string }                                   // text token from Claude
-  | { type: "tool_call_start"; name: string }                           // tool being called
-  | { type: "proposal"; action: string; confidence: number; reasoningSummary: string } // final proposal
-  | { type: "done" };                                                   // stream complete
+type PanelState = "idle" | "streaming" | "proposal" | "finished";       // finished = ended without a proposal
 
 export interface ConflictSlideOverProps {
   flag: {                                                                // flag to analyse (null = closed)
@@ -22,19 +19,29 @@ export interface ConflictSlideOverProps {
   } | null;
   onClose: () => void;                                                   // called when dismissed
   onResolved: () => void;                                                // called after successful Accept — triggers page refresh
+  readOnly?: boolean;                                                    // demo visitors can't accept or rate
 }
+
+// ── What the AI is doing, in words ─────────────────────────
+const TOOL_NAMES: Record<string, string> = {
+  get_booking_details: "Reading the booking",
+  get_property_info: "Reading the home and its normal price",
+  propose_resolution: "Writing a suggestion",
+};
 
 // ── Confidence badge colour ────────────────────────────────
 function confidenceClass(confidence: number): string {                  // returns Tailwind class string
-  if (confidence >= 90) return "bg-violet-100 text-violet-700";         // high confidence — violet
-  if (confidence >= 70) return "bg-amber-100 text-amber-700";           // medium confidence — amber
-  return "bg-red-100 text-red-700";                                      // low confidence — red
+  if (confidence >= 90) return "bg-[#5ff0c0]/15 text-[#5ff0c0] border border-[#5ff0c0]/60";         // high confidence — mint
+  if (confidence >= 70) return "bg-[#ffb45c]/15 text-[#ffcb8f] border border-[#ffb45c]/60";           // medium confidence — amber
+  return "bg-[#ff8a8a]/15 text-[#ffb3b3] border border-[#ff8a8a]/60";                                      // low confidence — red
 }
 
 // ── Component ─────────────────────────────────────────────
-export default function ConflictSlideOver({ flag, onClose, onResolved }: ConflictSlideOverProps) {
+export default function ConflictSlideOver({ flag, onClose, onResolved, readOnly = false }: ConflictSlideOverProps) {
   const [panelState, setPanelState] = useState<PanelState>("idle");     // current panel state
   const [streamText, setStreamText] = useState("");                      // accumulated Claude reasoning text
+  const [label,      setLabel]      = useState("");                      // "recorded run" notice
+  const [problem,    setProblem]    = useState("");                      // what went wrong
   const [toolChips,  setToolChips]  = useState<string[]>([]);           // tool call chip labels
   const [proposal,   setProposal]   = useState<{                        // final proposal from Claude
     action: string;                                                      // proposed action text
@@ -42,30 +49,21 @@ export default function ConflictSlideOver({ flag, onClose, onResolved }: Conflic
     reasoningSummary: string;                                            // brief reasoning
   } | null>(null);
 
-  // ── Glassmorphism inline styles (shared across all states) ──
-  const panelStyle: React.CSSProperties = {
-    background:     "rgba(255, 255, 255, 0.92)",                        // translucent white
-    backdropFilter: "blur(16px)",                                        // frosted glass blur
-    borderLeft:     "1px solid rgba(124, 58, 237, 0.25)",               // subtle violet left border
-    boxShadow:      "-4px 0 24px rgba(0, 0, 0, 0.10)",                  // leftward shadow
-  };
-
   // ── Empty state — no flag selected yet ────────────────
   if (!flag) {
     return (
       <div
-        className="w-80 flex-shrink-0 flex flex-col p-4 gap-3 rounded-r-lg"
-        style={panelStyle}
+        className="window w-full lg:w-80 lg:sticky lg:top-4 flex-shrink-0 flex flex-col p-5 gap-4"
       >
-        <p className="text-xs font-bold text-violet-700 uppercase tracking-widest">✦ AI Analysis</p>
+        <p className="text-base font-semibold text-[#ffe6c4]">AI help</p>
         <div className="flex flex-col items-center justify-center gap-4 py-10 text-center">
-          <div className="w-12 h-12 rounded-full bg-violet-50 border border-violet-200 flex items-center justify-center">
-            <Sparkles className="w-5 h-5 text-violet-400" />
+          <div className="w-12 h-12 rounded-full bg-[#a98bff]/15 border border-[#a98bff]/60 flex items-center justify-center">
+            <Sparkles className="w-5 h-5 text-[#cbb9ff]" />
           </div>
           <div className="flex flex-col gap-2">
-            <p className="text-sm font-semibold text-zinc-700">No conflict selected</p>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Click <span className="font-semibold text-violet-600">⚡ Analyze</span> on any conflict row to run Claude AI analysis on that booking conflict.
+            <p className="text-sm font-semibold">Choose a conflict</p>
+            <p className="quiet text-sm leading-relaxed">
+              Press <span className="font-semibold text-[#cbb9ff]">Ask AI</span> next to a conflict. The AI reads the bookings and suggests what to do.
             </p>
           </div>
         </div>
@@ -81,41 +79,43 @@ export default function ConflictSlideOver({ flag, onClose, onResolved }: Conflic
     setStreamText("");                                                   // clear previous reasoning
     setToolChips([]);                                                    // clear previous chips
     setProposal(null);                                                   // clear previous proposal
+    setLabel("");                                                        // clear previous notice
+    setProblem("");                                                      // clear previous problem
 
-    const res = await fetch("/api/ai/analyze", {                        // call the streaming route
-      method:  "POST",
-      headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ flagId: currentFlag.id }),               // send flag ID
-    });
+    try {
+      const res = await fetch("/api/ai/analyze", {                      // call the streaming route
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ flagId: currentFlag.id }),             // send flag ID
+      });
+      if (!res.ok || !res.body) throw new Error(String(res.status));     // refused or not found
 
-    if (!res.ok || !res.body) return;                                    // guard: abort on failure
+      const reader  = res.body.pipeThrough(new TextDecoderStream()).getReader(); // read as text
+      let   buffer  = "";                                                // incomplete line
+      let   answered = false;                                            // has a proposal arrived?
 
-    const reader  = res.body.getReader();                               // streaming reader
-    const decoder = new TextDecoder();                                   // UTF-8 byte decoder
-    let   buffer  = "";                                                  // incomplete line buffer
-
-    while (true) {
-      const { done, value } = await reader.read();                      // read next chunk
-      if (done) break;                                                   // stream ended
-      buffer += decoder.decode(value, { stream: true });                // decode bytes to string
-      const lines = buffer.split("\n");                                  // split on newlines
-      buffer = lines.pop() ?? "";                                        // keep last incomplete line
-      for (const line of lines) {                                        // process complete lines
-        if (!line.trim()) continue;                                      // skip blank lines
-        try {
-          const event = JSON.parse(line) as StreamEvent;                // parse JSON event
-          if (event.type === "text") {
-            setStreamText((prev) => prev + event.content);              // append text token
-          } else if (event.type === "tool_call_start") {
-            setToolChips((prev) => [...prev, `⚡ ${event.name}(...)`]); // add chip label
-          } else if (event.type === "proposal") {
+      while (true) {
+        const { done, value } = await reader.read();                    // next piece
+        if (done) break;                                                 // stream ended
+        const lines = (buffer + value).split("\n");                      // one event on each line
+        buffer = lines.pop() ?? "";                                      // keep the unfinished last line
+        for (const line of lines) {
+          if (!line.trim()) continue;                                    // skip blank lines
+          const event = JSON.parse(line) as StreamEvent;                 // one event
+          if (event.type === "label") setLabel(event.text);              // recorded run: say so
+          if (event.type === "text") setStreamText((prev) => prev + event.content); // add to the reasoning
+          if (event.type === "tool_call_start") setToolChips((prev) => [...prev, TOOL_NAMES[event.name] ?? event.name]); // what the agent looks up
+          if (event.type === "proposal") {
+            answered = true;                                             // the answer is here
             setProposal({ action: event.action, confidence: event.confidence, reasoningSummary: event.reasoningSummary });
-            setPanelState("proposal");                                   // transition to proposal state
+            setPanelState("proposal");                                   // show it
           }
-        } catch {
-          // skip malformed lines — stream may have trailing non-JSON
         }
       }
+      if (!answered) setPanelState("finished");                          // ended without an answer
+    } catch {
+      setProblem("The AI could not answer. Please try again in a few minutes.");        // refused, or the connection broke
+      setPanelState("finished");                                         // never leave "thinking" on the screen
     }
   }
 
@@ -144,26 +144,38 @@ export default function ConflictSlideOver({ flag, onClose, onResolved }: Conflic
 
   return (
     <div
-      className="w-80 flex-shrink-0 flex flex-col p-4 gap-3 rounded-r-lg overflow-y-auto max-h-[70vh]"  // fixed-width scrollable panel
-      style={panelStyle}                                                  // glassmorphism (inline)
+      className="window w-full lg:w-80 lg:sticky lg:top-4 flex-shrink-0 flex flex-col p-5 gap-4 order-first lg:order-none lg:overflow-y-auto lg:max-h-[80vh]"  // fixed-width scrollable panel
     >
 
       {/* ── State 1: Idle ───────────────────────────── */}
       {panelState === "idle" && (
         <>
-          <p className="text-xs font-bold text-violet-700 uppercase tracking-widest">✦ AI Analysis</p>
-          <p className="text-xs font-semibold text-zinc-800 capitalize">{flag.type.replace(/_/g, " ")}</p>  {/* humanise type */}
-          <div className="rounded-md border border-zinc-200 bg-zinc-50 p-2 text-xs text-zinc-600 leading-relaxed">
-            {flag.reason ?? "No rule-based reason available."}          {/* show existing reason */}
+          <p className="text-base font-semibold text-[#ffe6c4]">AI help</p>
+          <p className="text-sm font-semibold">{CONFLICT_NAMES[flag.type] ?? flag.type}</p>  {/* humanise type */}
+          <div className="rounded-lg border border-[#96c8eb]/40 bg-[#0a1826] p-3 text-sm leading-relaxed">
+            {readableDates(flag.reason ?? "No details were saved for this conflict.")}          {/* show existing reason */}
           </div>
           {process.env.NEXT_PUBLIC_ENABLE_AI_AGENT === "true" && (      /* feature flag gate */
             <button
               onClick={handleAnalyze}                                    // trigger stream
-              className="w-full rounded-md bg-violet-600 py-2 text-xs font-semibold text-white hover:bg-violet-700 transition-colors"
+              className="w-full rounded-full bg-[#a98bff] py-2.5 text-sm font-semibold text-[#0c1c2c] hover:bg-[#c3adff] cursor-pointer transition-colors"
             >
-              Analyze with AI ✦
+              Ask AI now
             </button>
           )}
+        </>
+      )}
+
+      {/* ── Recorded run: always said first ─────────── */}
+      {panelState === "finished" && <p className="text-base font-semibold text-[#ffe6c4]">AI help</p>}
+      {label && <p className="rounded-lg border border-[#ffe6c4]/70 bg-[#ffe6c4]/10 p-3 text-sm text-[#ffe6c4]">{label}</p>}
+
+      {/* ── Ended without a proposal ─────────────────── */}
+      {panelState === "finished" && (
+        <>
+          {streamText && <p className="text-sm leading-relaxed">{streamText}</p>}
+          {problem && <p role="alert" className="text-sm text-[#ffb3b3]">{problem}</p>}
+          <button onClick={onClose} className="self-start rounded-full border border-[#96c8eb]/50 px-4 py-2 text-sm hover:bg-white/10 cursor-pointer">Choose another conflict</button>
         </>
       )}
 
@@ -171,24 +183,24 @@ export default function ConflictSlideOver({ flag, onClose, onResolved }: Conflic
       {panelState === "streaming" && (
         <>
           <div className="flex items-center gap-2">                      {/* header + dots */}
-            <p className="text-xs font-bold text-violet-700 uppercase tracking-widest">Claude is thinking</p>
+            <p className="text-base font-semibold text-[#ffe6c4]">The AI is working</p>
             <span className="flex gap-1">                               {/* pulsing dots */}
-              <span className="w-1.5 h-1.5 rounded-full bg-violet-600 animate-pulse" />
-              <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse [animation-delay:0.2s]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-violet-200 animate-pulse [animation-delay:0.4s]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#a98bff] animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#a98bff]/70 animate-pulse [animation-delay:0.2s]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#a98bff]/40 animate-pulse [animation-delay:0.4s]" />
             </span>
           </div>
           {toolChips.map((chip, i) => (                                  /* tool call chips */
             <span
               key={i}                                                    // index stable (chips only accumulate)
-              className="rounded px-2 py-1 text-xs bg-violet-100 border border-violet-300 text-violet-700"
+              className="rounded px-2 py-1 text-xs bg-[#a98bff]/15 border border-[#a98bff]/60 text-[#d9ccff]"
             >
               {chip}
             </span>
           ))}
-          <div className="rounded-md border border-zinc-200 bg-zinc-50 p-2 text-xs text-zinc-700 leading-relaxed min-h-[80px]">
+          <div className="rounded-lg border border-[#96c8eb]/40 bg-[#0a1826] p-3 text-sm leading-relaxed min-h-[80px]">
             {streamText}
-            <span className="border-r border-violet-600 animate-pulse ml-0.5">&nbsp;</span>  {/* blinking cursor */}
+            <span className="border-r border-[#a98bff] animate-pulse ml-0.5">&nbsp;</span>  {/* blinking cursor */}
           </div>
         </>
       )}
@@ -196,42 +208,45 @@ export default function ConflictSlideOver({ flag, onClose, onResolved }: Conflic
       {/* ── State 3: Proposal ready ──────────────────── */}
       {panelState === "proposal" && proposal && (
         <>
-          <p className="text-xs font-bold text-violet-700 uppercase tracking-widest">✦ Claude&apos;s analysis</p>
-          <div className="rounded-md border border-zinc-200 bg-zinc-50 p-2 text-xs text-zinc-700 leading-relaxed max-h-36 overflow-y-auto">
+          <p className="text-base font-semibold text-[#ffe6c4]">What the AI found</p>
+          <div className="rounded-lg border border-[#96c8eb]/40 bg-[#0a1826] p-3 text-sm leading-relaxed max-h-48 overflow-y-auto">
             {streamText}                                                  {/* full reasoning text, scrollable */}
           </div>
           <span className={`self-start rounded-full px-2 py-0.5 text-xs font-semibold ${confidenceClass(proposal.confidence)}`}>
-            {proposal.confidence}% confident                             {/* colour-coded confidence badge */}
+            The AI is {proposal.confidence}% sure                             {/* colour-coded confidence badge */}
           </span>
           {proposal.confidence < 70 && (                                 /* low-confidence advisory */
-            <p className="text-xs text-red-600">Consider manual review before accepting.</p>
+            <p className="text-sm text-[#ffb3b3]">The AI is not sure. Check the bookings yourself first.</p>
           )}
-          <div className="rounded-md border border-violet-300 bg-violet-50 p-3 flex flex-col gap-1">
-            <p className="text-xs font-bold text-violet-700">Proposed action</p>
-            <p className="text-xs text-violet-900 leading-relaxed">{proposal.action}</p>  {/* action text */}
+          <div className="rounded-lg border border-[#ffe6c4]/70 bg-[#ffe6c4]/10 p-3 flex flex-col gap-1">
+            <p className="text-sm font-bold text-[#ffe6c4]">What the AI suggests</p>
+            <p className="text-sm leading-relaxed">{proposal.action}</p>  {/* action text */}
           </div>
-          <div className="flex gap-2">                                   {/* action buttons */}
+          <fieldset disabled={readOnly} title={readOnly ? "Switched off in the demo" : undefined} className="flex gap-2 disabled:opacity-60 disabled:cursor-not-allowed [&:disabled_button]:pointer-events-none"> {/* action buttons, off for demo visitors */}
             <button
               onClick={handleAccept}                                     // accept: resolves flag + refreshes page
-              className="flex-[2] rounded-md bg-violet-600 py-2 text-xs font-bold text-white hover:bg-violet-700 transition-colors"
+              className="flex-[2] rounded-full bg-[#00e5a0] py-2 text-sm font-semibold text-[#0f172a] hover:bg-[#5ff0c0] transition-colors"
             >
-              Accept ✓
+              Mark as solved
             </button>
             <button
               onClick={() => handleFeedback("correct")}                  // Claude was right but dismissing
-              title="Claude was right"
-              className="flex-1 rounded-md bg-zinc-100 py-2 text-sm hover:bg-zinc-200 transition-colors"
+              title="The AI was right"
+              aria-label="The AI was right"
+              className="flex-1 rounded-full border border-[#96c8eb]/50 py-2 text-sm hover:bg-white/10 transition-colors"
             >
               👍
             </button>
             <button
               onClick={() => handleFeedback("wrong")}                    // Claude was wrong
-              title="Claude was wrong"
-              className="flex-1 rounded-md bg-zinc-100 py-2 text-sm hover:bg-zinc-200 transition-colors"
+              title="The AI was wrong"
+              aria-label="The AI was wrong"
+              className="flex-1 rounded-full border border-[#96c8eb]/50 py-2 text-sm hover:bg-white/10 transition-colors"
             >
               👎
             </button>
-          </div>
+          </fieldset>
+          <p className="quiet text-sm leading-relaxed">This closes the conflict in StayOps only. To move or cancel a booking, do it on the booking site.</p>
         </>
       )}
 

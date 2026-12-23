@@ -3,6 +3,7 @@ import { useState }           from "react";                       // component s
 import { useRouter }          from "next/navigation";             // client-side navigation
 import Link                   from "next/link";                   // home link (prefetch-safe)
 import { getSupabaseBrowser } from "@/lib/supabase/browser";     // browser-side Supabase client
+import { btnClass, cardClass, errorClass, headingClass, inputClass, labelClass, linkClass, quietClass } from "@/components/auth/auth-styles"; // shared look
 
 // ── Mode — controls which view the card shows ─────────────────────────────────
 type Mode = "signin" | "forgot" | "forgot-sent";                  // three distinct card states
@@ -35,7 +36,7 @@ export function LoginForm({ next }: LoginFormProps) {
     });
 
     if (authError) {
-      setError("Invalid email or password.");                     // generic — never reveal which field is wrong
+      setError("The email or password is not correct.");                     // generic — never reveal which field is wrong
       setLoading(false);                                          // re-enable button on failure
       return;
     }
@@ -56,7 +57,7 @@ export function LoginForm({ next }: LoginFormProps) {
     });
 
     if (resetError) {
-      setError("Something went wrong. Please try again.");        // generic error — avoids email enumeration
+      setError("The email could not be sent. Please try again in a few minutes.");        // generic error — avoids email enumeration
       setLoading(false);                                          // re-enable button on failure
       return;
     }
@@ -76,25 +77,9 @@ export function LoginForm({ next }: LoginFormProps) {
     setMode("signin");                                            // return to sign-in view
   }
 
-  // ── Shared card wrapper ───────────────────────────────────────────────────
-  const cardClass =
-    "bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col gap-4"; // consistent card styling
-
-  // ── Input class — reused on every text input ──────────────────────────────
-  const inputClass =
-    "rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 " +
-    "focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 " +
-    "transition-all duration-150";                                // shared focus ring style
-
-  // ── Submit button class — reused across modes ──────────────────────────────
-  const btnClass =
-    "w-full py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white " +
-    "font-semibold text-sm transition-all duration-150 hover:scale-105 " +
-    "disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"; // consistent CTA style
-
   // ── Error block ────────────────────────────────────────────────────────────
   const errorBlock = error && (
-    <div role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+    <div role="alert" className={errorClass}>
       {error}
     </div>
   );
@@ -107,11 +92,11 @@ export function LoginForm({ next }: LoginFormProps) {
         {/* Success icon + heading */}
         <div className="text-center">
           <div className="text-3xl mb-3" aria-hidden="true">📬</div>  {/* decorative email icon */}
-          <h2 className="font-[family-name:var(--font-poppins)] font-semibold text-xl text-slate-900">
-            Check your inbox
+          <h2 className={headingClass}>
+            Check your email
           </h2>
-          <p className="text-slate-500 text-sm mt-1">
-            We sent a reset link to <strong className="text-slate-700">{email}</strong>
+          <p className={`${quietClass} mt-1`}>
+            If this address has an account, we sent a link to <strong className="text-white">{email}</strong>
           </p>
         </div>
 
@@ -119,7 +104,7 @@ export function LoginForm({ next }: LoginFormProps) {
         <button
           type="button"
           onClick={switchToSignIn}
-          className="text-sm text-emerald-600 hover:text-emerald-500 text-center transition-colors"
+          className={`${linkClass} text-sm text-center`}
         >
           ← Back to sign in
         </button>
@@ -127,7 +112,7 @@ export function LoginForm({ next }: LoginFormProps) {
         {/* Home link */}
         <Link
           href="/"
-          className="text-xs text-slate-400 hover:text-slate-600 text-center transition-colors"
+          className={`${quietClass} text-xs text-center hover:text-white transition-colors`}
         >
           ← Back to StayOps
         </Link>
@@ -143,17 +128,17 @@ export function LoginForm({ next }: LoginFormProps) {
 
         {/* Card heading */}
         <div>
-          <h2 className="font-[family-name:var(--font-poppins)] font-semibold text-xl text-slate-900">
-            Reset your password
+          <h2 className={headingClass}>
+            Choose a new password
           </h2>
-          <p className="text-slate-500 text-sm mt-1">
-            Enter your email and we&apos;ll send a reset link
+          <p className={`${quietClass} mt-1`}>
+            We send you an email with a link to choose a new password
           </p>
         </div>
 
         {/* Email field — pre-filled if user typed it on sign-in view */}
         <div className="flex flex-col gap-1">
-          <label htmlFor="reset-email" className="text-sm font-medium text-slate-700">
+          <label htmlFor="reset-email" className={labelClass}>
             Email
           </label>
           <input
@@ -169,20 +154,20 @@ export function LoginForm({ next }: LoginFormProps) {
 
         {errorBlock}                                              {/* inline error if reset request fails */}
 
-        {/* Send reset link button */}
+        {/* Send the link button */}
         <button
           type="submit"
           disabled={loading || !email}
           className={btnClass}
         >
-          {loading ? "Sending…" : "Send reset link"}
+          {loading ? "Sending…" : "Send the link"}
         </button>
 
         {/* Back to sign-in — inline link, no page navigation */}
         <button
           type="button"
           onClick={switchToSignIn}
-          className="text-sm text-slate-500 hover:text-slate-700 text-center transition-colors"
+          className={`${linkClass} text-sm text-center`}
         >
           ← Back to sign in
         </button>
@@ -190,7 +175,7 @@ export function LoginForm({ next }: LoginFormProps) {
         {/* Home link */}
         <Link
           href="/"
-          className="text-xs text-slate-400 hover:text-slate-600 text-center transition-colors"
+          className={`${quietClass} text-xs text-center hover:text-white transition-colors`}
         >
           ← Back to StayOps
         </Link>
@@ -205,15 +190,15 @@ export function LoginForm({ next }: LoginFormProps) {
 
       {/* Card heading */}
       <div>
-        <h2 className="font-[family-name:var(--font-poppins)] font-semibold text-xl text-slate-900">
-          Sign in to your workspace
+        <h2 className={headingClass}>
+          Sign in
         </h2>
-        <p className="text-slate-500 text-sm mt-1">StayOps operator console</p>
+        <p className={`${quietClass} mt-1`}>Your bookings, conflicts and reports in one place</p>
       </div>
 
       {/* Email field */}
       <div className="flex flex-col gap-1">
-        <label htmlFor="email" className="text-sm font-medium text-slate-700">
+        <label htmlFor="email" className={labelClass}>
           Email
         </label>
         <input
@@ -230,13 +215,13 @@ export function LoginForm({ next }: LoginFormProps) {
       {/* Password field + forgot-password link */}
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <label htmlFor="password" className="text-sm font-medium text-slate-700">
+          <label htmlFor="password" className={labelClass}>
             Password
           </label>
           <button
             type="button"
             onClick={switchToForgot}
-            className="text-xs text-emerald-600 hover:text-emerald-500 transition-colors"
+            className={`${linkClass} text-xs`}
           >
             Forgot password?
           </button>                                               {/* triggers inline forgot-password view */}
@@ -266,7 +251,7 @@ export function LoginForm({ next }: LoginFormProps) {
       {/* Home link — bottom of card */}
       <Link
         href="/"
-        className="text-xs text-slate-400 hover:text-slate-600 text-center transition-colors"
+        className={`${quietClass} text-xs text-center hover:text-white transition-colors`}
       >
         ← Back to StayOps
       </Link>

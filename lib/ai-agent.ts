@@ -85,7 +85,8 @@ Be specific. Name the exact booking ID in your action. Do not hedge with "consid
 
 // ── Custom event types emitted to the client ──────────────
 // These are our own simplified events, NOT raw Anthropic SDK events.
-type StreamEvent =
+export type StreamEvent =
+  | { type: "label"; text: string }                                    // recorded run: says so, always first
   | { type: "text"; content: string }                                   // text token from Claude
   | { type: "tool_call_start"; name: string }                           // tool being called — shown as chip
   | { type: "proposal"; action: string; confidence: number; reasoningSummary: string } // final proposal

@@ -7,6 +7,7 @@ import * as schema from "@/db/schema";                                   // tabl
 import { desc } from "drizzle-orm";                                      // newest-first ordering
 import { runReconciliation } from "@/lib/reconciliation";                // auto-trigger engine
 import ReconciliationClient, { type FlagRow } from "@/components/reconciliation-client"; // client wrapper
+import { getRequestUser, isDemoUser } from "@/lib/auth/require-user";    // who is looking?
 
 // ── Severity ordering for the Conflicts section ────────────
 const CONFLICT_ORDER: Record<string, number> = {
@@ -16,6 +17,7 @@ const CONFLICT_ORDER: Record<string, number> = {
 };
 
 export default async function ReconciliationPage() {
+  const demo = isDemoUser(await getRequestUser());                        // demo visitors may not accept or rate
   const db = createDb();                                                  // server-side DB connection
 
   const existingCount = await db.$count(schema.reconciliationFlags);     // count existing flags
@@ -55,7 +57,7 @@ export default async function ReconciliationPage() {
 
   return (
     <div className="flex flex-col gap-4">                                 {/* page container */}
-      <h1 className="text-2xl font-semibold tracking-tight">Reconciliation</h1>  {/* page title */}
+      <h1 className="text-2xl font-semibold tracking-tight">Booking conflicts</h1>  {/* page title */}
       {/* all interactivity — selectedFlag state + router.refresh — lives in the client component */}
       <ReconciliationClient
         conflicts={conflicts}
@@ -63,6 +65,7 @@ export default async function ReconciliationPage() {
         orphanCount={orphanCount}
         openConflicts={openConflicts}
         recoverable={recoverable}
+        readOnly={demo}
       />
     </div>
   );

@@ -3,6 +3,9 @@ export const dynamic = "force-dynamic";               // always query live DB �
 import { createDb } from "@/db/index";                // DB factory
 import * as schema from "@/db/schema";                // table definitions
 import { eq, ne } from "drizzle-orm";                 // query helpers
+import { StatCard } from "@/components/console/stat-card"; // number cards
+import { ChannelGrid } from "@/components/console/channel-grid"; // circles
+import { channelLook } from "@/components/console/channels"; // channel names
 
 export default async function ReportsPage() {
   const db = createDb();
@@ -47,42 +50,57 @@ export default async function ReportsPage() {
     );
   }
 
+  const totalNights = [...byProperty.values()].reduce((sum, home) => sum + home.nights, 0); // nights sold
+
   return (
     <div className="flex flex-col gap-8">
 
       {/* page header */}
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          All-time summary · {all.length} confirmed bookings · ${Math.round(totalRevenue).toLocaleString()} total revenue
-        </p>
+        <p className="mt-1 text-sm quiet">All bookings, past and future. Cancelled bookings are left out.</p>
       </div>
+
+      {/* totals */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StatCard edge="blue" label="Bookings" value={all.length.toLocaleString("en-US")} note={`${totalNights.toLocaleString("en-US")} nights`} />
+        <StatCard edge="violet" label="Average price per night" value={`$${totalNights > 0 ? Math.round(totalRevenue / totalNights) : 0}`} note="paid by guests" />
+        <StatCard edge="green" label="Revenue" value={`$${Math.round(totalRevenue).toLocaleString("en-US")}`} note="before fees to booking sites" />
+      </div>
+
+      {/* drawing: home by channel */}
+      {all.length > 0 && (
+        <div>
+          <h2 className="text-lg font-semibold mb-3">Where do the bookings for each home come from?</h2>
+          <ChannelGrid cells={all.map((b) => ({ home: b.propertyName, channel: b.channelName ?? "unknown", revenue: Number(b.gross ?? 0) }))} />
+        </div>
+      )}
 
       {/* Revenue by channel */}
       <div>
-        <h2 className="text-lg font-semibold mb-3">Revenue by Channel</h2>
-        <div className="rounded-lg border border-zinc-200 bg-white table-card overflow-hidden">
+        <h2 className="text-lg font-semibold mb-3">Revenue for each booking site</h2>
+        <div className="panel panel-table">
           <table className="w-full text-sm">
-            <thead className="bg-[#E9ECEF]">
+            <thead>
               <tr>
-                <th className="px-4 py-3 text-left font-semibold text-zinc-700">Channel</th>
-                <th className="px-4 py-3 text-right font-semibold text-zinc-700">Bookings</th>
-                <th className="px-4 py-3 text-right font-semibold text-zinc-700">Nights</th>
-                <th className="px-4 py-3 text-right font-semibold text-zinc-700">Revenue</th>
-                <th className="px-4 py-3 text-right font-semibold text-zinc-700">Share</th>
-                <th className="px-4 py-3 text-right font-semibold text-zinc-700">ADR</th>
+                <th className="px-4 py-3 text-left font-semibold">Booked through</th>
+                <th className="px-4 py-3 text-right font-semibold">Bookings</th>
+                <th className="px-4 py-3 text-right font-semibold">Nights</th>
+                <th className="px-4 py-3 text-right font-semibold">Revenue</th>
+                <th className="px-4 py-3 text-right font-semibold">Share of revenue</th>
+                <th className="px-4 py-3 text-right font-semibold">Price per night</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#13425f]/15">
               {[...byChannel.entries()]
                 .sort((a, b) => b[1].revenue - a[1].revenue)
                 .map(([ch, data]) => (
-                <tr key={ch} className="bg-white hover:bg-stone-50 transition-colors">
-                  <td className="px-4 py-3 font-medium capitalize">{ch}</td>
+                <tr key={ch}>
+                  <td className="px-4 py-3 font-medium">{channelLook(ch).label}</td>
                   <td className="px-4 py-3 text-right">{data.bookings}</td>
                   <td className="px-4 py-3 text-right">{data.nights}</td>
                   <td className="px-4 py-3 text-right">${Math.round(data.revenue).toLocaleString()}</td>
-                  <td className="px-4 py-3 text-right text-zinc-500">
+                  <td className="px-4 py-3 text-right quiet">
                     {totalRevenue > 0 ? Math.round((data.revenue / totalRevenue) * 100) : 0}%
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -97,29 +115,29 @@ export default async function ReportsPage() {
 
       {/* Revenue by property */}
       <div>
-        <h2 className="text-lg font-semibold mb-3">Revenue by Property</h2>
-        <div className="rounded-lg border border-zinc-200 bg-white table-card overflow-hidden">
+        <h2 className="text-lg font-semibold mb-3">Revenue for each home</h2>
+        <div className="panel panel-table">
           <table className="w-full text-sm">
-            <thead className="bg-[#E9ECEF]">
+            <thead>
               <tr>
-                <th className="px-4 py-3 text-left font-semibold text-zinc-700">Property</th>
-                <th className="px-4 py-3 text-right font-semibold text-zinc-700">Bookings</th>
-                <th className="px-4 py-3 text-right font-semibold text-zinc-700">Nights</th>
-                <th className="px-4 py-3 text-right font-semibold text-zinc-700">Revenue</th>
-                <th className="px-4 py-3 text-right font-semibold text-zinc-700">Share</th>
-                <th className="px-4 py-3 text-right font-semibold text-zinc-700">ADR</th>
+                <th className="px-4 py-3 text-left font-semibold">Home</th>
+                <th className="px-4 py-3 text-right font-semibold">Bookings</th>
+                <th className="px-4 py-3 text-right font-semibold">Nights</th>
+                <th className="px-4 py-3 text-right font-semibold">Revenue</th>
+                <th className="px-4 py-3 text-right font-semibold">Share of revenue</th>
+                <th className="px-4 py-3 text-right font-semibold">Price per night</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#13425f]/15">
               {[...byProperty.entries()]
                 .sort((a, b) => b[1].revenue - a[1].revenue)
                 .map(([prop, data]) => (
-                <tr key={prop} className="bg-white hover:bg-stone-50 transition-colors">
+                <tr key={prop}>
                   <td className="px-4 py-3 font-medium">{prop}</td>
                   <td className="px-4 py-3 text-right">{data.bookings}</td>
                   <td className="px-4 py-3 text-right">{data.nights}</td>
                   <td className="px-4 py-3 text-right">${Math.round(data.revenue).toLocaleString()}</td>
-                  <td className="px-4 py-3 text-right text-zinc-500">
+                  <td className="px-4 py-3 text-right quiet">
                     {totalRevenue > 0 ? Math.round((data.revenue / totalRevenue) * 100) : 0}%
                   </td>
                   <td className="px-4 py-3 text-right">

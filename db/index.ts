@@ -16,7 +16,8 @@ export function createDb() {
       "Copy .env.local.example to .env.local and add your Supabase connection string."
     );
   }
-  const client = postgres(url, { ssl: "require" });                   // Supabase requires SSL on all connections
+  const onThisPc = new URL(url).hostname === "127.0.0.1";              // the throwaway test database has no SSL
+  const client = postgres(url, onThisPc ? { ssl: false, max: 1 } : { ssl: "require" }); // test: one question at a time; live: always encrypted
   return drizzle(client, { schema });                                  // wrap client with Drizzle and typed schema
 }
 

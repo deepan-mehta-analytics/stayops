@@ -17,7 +17,7 @@ export default function AuthLayout({
 }) {
   return (
     // Apply Poppins CSS variable and base background — pages manage their own layout
-    <div className={`${poppins.variable} min-h-screen bg-slate-50`}>
+    <div className={`${poppins.variable} min-h-screen bg-[#c3cdd5] text-[#13222e]`}>
       {children}
     </div>
   );

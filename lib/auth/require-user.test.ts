@@ -1,6 +1,8 @@
 // ── Tests: who may call an API route ──────────────────────
-import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";  // test primitives
+import { vi, describe, it, expect, beforeEach } from "vitest";  // test primitives
 
+let pass: string | undefined;                                            // the demo pass the browser sends
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (pass ? { value: pass } : undefined) }) })); // request cookies
 const getUser = vi.fn();                                                 // stand-in for Supabase's user check
 vi.mock("@/lib/supabase/server", () => ({
   getSupabaseServer: async () => ({ auth: { getUser } }),                // a client with only what the helper needs
@@ -17,15 +19,14 @@ function signIn(id: string | null) {
 }
 
 describe("route sign-in checks", () => {
-  beforeEach(() => vi.stubEnv("DEMO_USER_ID", "demo-id"));               // the demo account's ID
-  afterEach(() => vi.unstubAllEnvs());                                   // leave no settings behind
+  beforeEach(() => { pass = undefined; });                               // no demo pass
 
   it("requireUser returns 401 when getUser returns no user", async () => {
     signIn(null);                                                        // nobody
     const guard = await requireUser();                                   // check
     if (!("response" in guard)) throw new Error("expected a refusal");   // must not pass
     expect(guard.response.status).toBe(401);                             // not signed in
-    expect(await guard.response.json()).toEqual({ error: "Sign in required" }); // exact words
+    expect(await guard.response.json()).toEqual({ error: "Please sign in first." }); // exact words
   });
 
   it("requireUser returns 401 when the sign-in service fails", async () => {
@@ -41,15 +42,15 @@ describe("route sign-in checks", () => {
   });
 
   it("requireWriter returns 403 for the demo user", async () => {
-    signIn("demo-id");                                                   // the demo account
+    signIn(null); pass = "view";                                         // a demo visitor
     const guard = await requireWriter();                                 // check
     if (!("response" in guard)) throw new Error("expected a refusal");   // must not pass
     expect(guard.response.status).toBe(403);                             // signed in, but may not write
-    expect(await guard.response.json()).toEqual({ error: "Demo is read-only" }); // exact words
+    expect(await guard.response.json()).toEqual({ error: "You can't change anything in the demo." }); // exact words
   });
 
   it("requireUser lets the demo user read", async () => {
-    signIn("demo-id");                                                   // the demo account
+    signIn(null); pass = "view";                                         // a demo visitor
     const guard = await requireUser();                                   // check
     expect("user" in guard && guard.user.isDemo).toBe(true);             // passes, marked as demo
   });
@@ -60,12 +61,9 @@ describe("route sign-in checks", () => {
     expect("user" in guard && guard.user).toEqual({ id: "owner-id", email: "owner-id@example.invalid", isDemo: false }); // full rights
   });
 
-  it("isDemo is false when DEMO_USER_ID is unset or empty", async () => {
+  it("isDemoUser is false for nobody and for a real account", async () => {
+    expect(isDemoUser(null)).toBe(false);                                // signed out is not demo
     signIn("owner-id");                                                  // a real account
-    for (const value of [undefined, ""]) {                               // both kinds of "not set"
-      vi.stubEnv("DEMO_USER_ID", value);                                 // no demo account configured
-      expect(isDemoUser(await getRequestUser())).toBe(false);            // nobody is demo
-    }
-    expect(isDemoUser(null)).toBe(false);                                // signed out is not demo either
+    expect(isDemoUser(await getRequestUser())).toBe(false);              // not demo either
   });
 });

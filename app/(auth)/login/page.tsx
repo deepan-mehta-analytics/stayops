@@ -1,11 +1,11 @@
 // ── Login page — Option A: banner top, centered card below ───────────────────
 // Banner uses the same AI-generated triptych as the landing page.
 // Nav bar overlaid on the banner carries the wordmark + home link.
-// Card floats below on the slate-50 background.
 
 import Image             from "next/image";                       // Next.js optimised image component
 import Link              from "next/link";                        // client-side navigation
 import { LoginForm }     from "@/components/auth/login-form";    // sign-in + forgot-password form
+import { ViewDemoButton } from "@/components/demo/view-demo-button"; // look around without an account
 
 // ── Property type labels — matches marketing PropertyBanner ──────────────────
 const PROPERTY_TYPES = [
@@ -42,9 +42,9 @@ export default async function LoginPage({
         <div className="absolute inset-x-0 top-0 h-24
                         bg-gradient-to-b from-slate-950/70 to-transparent pointer-events-none" />
 
-        {/* Bottom gradient — fades banner into the slate-50 card section below */}
+        {/* Bottom gradient — fades banner into the grey-blue room below */}
         <div className="absolute inset-x-0 bottom-0 h-28
-                        bg-gradient-to-t from-slate-50 to-transparent pointer-events-none" />
+                        bg-gradient-to-t from-[#c3cdd5] to-transparent pointer-events-none" />
 
         {/* ── Nav bar — wordmark left, Home link right ───────────────────── */}
         <nav className="absolute top-0 inset-x-0 flex items-center justify-between px-6 py-4 z-10">
@@ -67,9 +67,9 @@ export default async function LoginPage({
             <span
               key={label}
               className={`absolute -translate-x-1/2 ${position}
-                          text-white/80 text-[10px] font-medium tracking-widest uppercase
-                          bg-white/10 backdrop-blur-sm border border-white/20
-                          px-3 py-1 rounded-full`}
+                          text-white text-xs font-medium
+                          bg-[#0c1c2c]/85 border border-white/30
+                          px-3 py-1 rounded-full whitespace-nowrap`}
             >
               {label}
             </span>
@@ -84,6 +84,12 @@ export default async function LoginPage({
 
           {/* Sign-in / forgot-password form — heading lives inside the card */}
           <LoginForm next={next ?? "/dashboard"} />
+
+          {/* No account? Look around in the read-only demo */}
+          <div className="mt-6 flex items-center justify-center gap-2 text-sm text-[#33465b]">
+            <span>No account?</span>
+            <ViewDemoButton className="font-semibold text-[#0b4f3a] underline underline-offset-2 hover:no-underline" />
+          </div>
 
         </div>
       </div>

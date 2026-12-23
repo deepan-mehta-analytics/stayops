@@ -89,7 +89,7 @@ export function classifyBookings(bookings: BookingForRecon[]): DetectedFlag[] {
           push({
             bookingIds: [a.id, b.id],
             type: "duplicate",
-            reason: `Duplicate: ${a.guestName} has the same booking for ${propName} (${a.checkIn}→${a.checkOut}) from two channels`,
+            reason: `${a.guestName} is entered twice at ${propName} for the same nights (${a.checkIn}→${a.checkOut}).`,
           });
         }
 
@@ -102,7 +102,7 @@ export function classifyBookings(bookings: BookingForRecon[]): DetectedFlag[] {
           push({
             bookingIds: [a.id, b.id],
             type: "double_book",
-            reason: `Double-booked: ${a.guestName} (${a.checkIn}→${a.checkOut}) overlaps with ${b.guestName} (${b.checkIn}→${b.checkOut}) on ${propName}`,
+            reason: `Two guests share nights at ${propName}: ${a.guestName} (${a.checkIn}→${a.checkOut}) and ${b.guestName} (${b.checkIn}→${b.checkOut}).`,
           });
         }
       }
@@ -117,13 +117,13 @@ export function classifyBookings(bookings: BookingForRecon[]): DetectedFlag[] {
           push({
             bookingIds: [curr.id, next.id],
             type: "orphan_night",
-            reason: `1-night orphan window on ${propName}: ${curr.checkOut} → ${next.checkIn} (typically unsellable under 2-night minimum)`,
+            reason: `1 empty night at ${propName} between two guests (${curr.checkOut} → ${next.checkIn}). Hard to sell if you ask for at least 2 nights.`,
           });
         } else if (gap === 2 || gap === 3) {           // 2–3 night gap — actionable revenue opportunity
           push({
             bookingIds: [curr.id, next.id],
             type: "gap",
-            reason: `${gap}-night unsold window on ${propName}: ${curr.checkOut} → ${next.checkIn} — fill via orphan-night discount or direct upsell`,
+            reason: `${gap} empty nights at ${propName} between two guests (${curr.checkOut} → ${next.checkIn}). Offer a discount, or offer the guest before or after a longer stay.`,
             estimatedValue: gap * Number(curr.baseRate), // baseRate is a Drizzle numeric string — parse before multiply
           });
         }
@@ -143,7 +143,7 @@ export function classifyBookings(bookings: BookingForRecon[]): DetectedFlag[] {
         push({
           bookingIds: [b.id],
           type: "price_mismatch",
-          reason: `Price mismatch: ${b.guestName} on ${propName} — $${rate}/night is ${pct}% ${dir} base rate $${base}`,
+          reason: `${b.guestName} pays $${rate} a night at ${propName}. That is ${pct}% ${dir} the normal price of $${base}.`,
         });
       }
     }

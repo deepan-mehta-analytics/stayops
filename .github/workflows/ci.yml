@@ -53,6 +53,39 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+  # ── Browser tests ───────────────────────────────────────────────────────
+  # In-memory database and made-up keys (see playwright.config.ts): no secrets needed.
+  browser-tests:
+    name: Browser Tests                                      # label shown in the Actions UI
+    runs-on: ubuntu-26.04        # pinned: never ubuntu-latest (guard job)
+    timeout-minutes: 15                                      # stop if something hangs
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser tests
+        run: npm run e2e
+
+      - name: Keep the report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+
   # ── Runner pin guard ────────────────────────────────────────────────────
   # ubuntu-latest moved from 24.04 to 26.04 in Oct-Nov 2026 and broke an R
   # build in another repo. Every job must name an exact image; this job fails

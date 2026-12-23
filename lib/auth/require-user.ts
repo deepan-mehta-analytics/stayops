@@ -1,5 +1,7 @@
 // ── Who may call an API route ─────────────────────────────
 // proxy.ts skips /api/*, so every route that writes data or costs money checks here.
+import { cookies } from "next/headers";                                  // the request's cookies
+import { DEMO_COOKIE, isDemoPass } from "@/lib/demo/demo-pass";          // the read-only demo pass
 import { getSupabaseServer } from "@/lib/supabase/server";               // Supabase client tied to the request cookies
 
 // ── Types ─────────────────────────────────────────────────
@@ -10,9 +12,9 @@ export type Guard = { user: RequestUser } | { response: Response };      // eith
 export async function getRequestUser(): Promise<RequestUser | null> {
   const supabase = await getSupabaseServer();                            // client for this request
   const { data: { user } } = await supabase.auth.getUser();              // verified by Supabase, never just read from the cookie
-  if (!user) return null;                                                // nobody is signed in
-  const demoId = process.env.DEMO_USER_ID;                               // the demo account's ID, if one is set up
-  return { id: user.id, email: user.email ?? null, isDemo: Boolean(demoId) && user.id === demoId }; // mark the demo account
+  if (user) return { id: user.id, email: user.email ?? null, isDemo: false }; // a real account always wins
+  const pass = (await cookies()).get(DEMO_COOKIE)?.value;                // did they press "View demo"?
+  return isDemoPass(pass) ? { id: "demo", email: null, isDemo: true } : null; // demo visitor, or nobody
 }
 
 export function isDemoUser(user: RequestUser | null): boolean {
@@ -25,7 +27,7 @@ export async function requireUser(): Promise<Guard> {
     console.error("[auth] user check failed:", error);                   // leave a trace for the owner
     return null;                                                         // refuse rather than let through
   });
-  if (!user) return { response: Response.json({ error: "Sign in required" }, { status: 401 }) }; // not signed in
+  if (!user) return { response: Response.json({ error: "Please sign in first." }, { status: 401 }) }; // not signed in
   return { user };                                                       // let through
 }
 
@@ -33,6 +35,6 @@ export async function requireUser(): Promise<Guard> {
 export async function requireWriter(): Promise<Guard> {
   const guard = await requireUser();                                     // first: signed in at all?
   if ("response" in guard) return guard;                                 // pass the refusal on
-  if (guard.user.isDemo) return { response: Response.json({ error: "Demo is read-only" }, { status: 403 }) }; // demo may only look
+  if (guard.user.isDemo) return { response: Response.json({ error: "You can't change anything in the demo." }, { status: 403 }) }; // demo may only look
   return guard;                                                          // let through
 }

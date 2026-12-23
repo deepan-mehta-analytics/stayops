@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const saJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
   if (!saJson) {
     return NextResponse.json(
-      { error: "Google Sheets import not configured. Add GOOGLE_SERVICE_ACCOUNT_JSON to .env.local." },
+      { error: "Google Sheets is not connected to StayOps yet. Please use a CSV file." },
       { status: 501 }
     );
   }
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json() as { url?: string };
     if (!body.url) {
-      return NextResponse.json({ error: "url is required in request body" }, { status: 400 });
+      return NextResponse.json({ error: "Paste the link to your Google Sheet first." }, { status: 400 });
     }
 
     const spreadsheetId = extractSpreadsheetId(body.url); // handle full URLs and bare IDs
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     const rawValues = response.data.values;
     if (!rawValues || rawValues.length < 2) {
       return NextResponse.json(
-        { error: "Sheet is empty or contains only a header row" },
+        { error: "The sheet has no bookings below the column names." },
         { status: 400 }
       );
     }
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error("[import/sheets] error:", err);
     return NextResponse.json(
-      { error: "Sheets import failed", detail: String(err) },
+      { error: "The sheet could not be read. Check the link, and that the sheet is shared with StayOps.", detail: String(err) },
       { status: 500 }
     );
   }
