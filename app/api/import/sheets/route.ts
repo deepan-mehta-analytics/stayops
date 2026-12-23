@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";           // Next.js response helper
 import { google } from "googleapis";                  // Google APIs client
 import { requireWriter } from "@/lib/auth/require-user";                 // sign-in check
 import { createDb } from "@/db/index";                // DB factory
-import { processImportRows, type ImportRow } from "@/lib/import-pipeline"; // shared pipeline
+import { processImportRows } from "@/lib/import-pipeline"; // shared pipeline
+import type { ImportRow } from "@/lib/import-rows";   // one booking
 
 // Extract spreadsheet ID from a full Sheets URL or return a bare ID unchanged
 function extractSpreadsheetId(urlOrId: string): string {

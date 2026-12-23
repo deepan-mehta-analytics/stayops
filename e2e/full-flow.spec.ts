@@ -66,7 +66,12 @@ test("bookings can be searched, filtered and saved", async ({ page }) => {
 test("importing is off in the demo", async ({ page }) => {
   await openDemo(page);
   await page.goto("/bookings");                                          // import form
-  await expect(page.getByRole("button", { name: "Add bookings from this file" })).toBeDisabled(); // switched off
+  let sent = 0;                                                          // nothing may leave the browser
+  page.on("request", (request) => { if (request.url().includes("/api/import")) sent++; });
+  await page.getByLabel("CSV file", { exact: true }).setInputFiles({ name: "mine.csv", mimeType: "text/csv", buffer: Buffer.from("property_name,channel,guest_name,check_in,check_out,gross\nBeach House,airbnb,Ann,2030-01-01,2030-01-04,300\nBarn,airbnb,Ben,2030-01-01,2030-01-04,300") }); // one good row, one bad
+  await expect(page.getByLabel("Rows of the file")).toContainText('there is no home called "Barn"'); // explained
+  await expect(page.getByRole("button", { name: "Add 1 booking" })).toBeDisabled(); // switched off
+  expect(sent).toBe(0);                                                  // checked here only
 });
 
 test("the server refuses strangers and demo visitors", async ({ page, request }) => {

@@ -2,18 +2,8 @@
 import { createHash } from "crypto";                  // SHA-256 for source_row_hash
 import { type Db } from "@/db/index";                 // DB type
 import * as schema from "@/db/schema";                // table definitions
+import { checkRow, type ImportRow } from "@/lib/import-rows"; // the rules for one row
 import { runReconciliation } from "@/lib/reconciliation"; // run after every import
-
-// ── Input row shape (from CSV or Sheets) ──────────────────
-export interface ImportRow {                           // one booking row from any source
-  property_name: string;                              // matched case-insensitively to properties.name
-  channel:       string;                              // "airbnb" | "booking" | "direct" or any string
-  guest_name:    string;
-  check_in:      string;                              // YYYY-MM-DD
-  check_out:     string;                              // YYYY-MM-DD
-  gross?:        string | number;                     // total booking value (optional)
-  fees?:         string | number;                     // platform fee (optional)
-}
 
 // ── Pipeline result ────────────────────────────────────────
 export interface ImportResult {                        // returned to the calling route handler
@@ -56,37 +46,13 @@ export async function processImportRows(
     const row    = rows[i];
     const rowNum = i + 2;                              // 1-indexed with header row offset
 
-    // Validate required fields are present
-    if (!row.property_name || !row.channel || !row.guest_name || !row.check_in || !row.check_out) {
-      errors.push(`Row ${rowNum}: one of these is empty: property_name, channel, guest_name, check_in, check_out`);
+    // Everything must make sense before anything is written
+    const checked = checkRow(row, propByName);         // same rules as in the form
+    if ("problem" in checked) {
+      errors.push(`Row ${rowNum}: ${checked.problem}`);
       continue;
     }
-
-    // Resolve property by name (case-insensitive)
-    const prop = propByName.get(row.property_name.toLowerCase());
-    if (!prop) {
-      errors.push(`Row ${rowNum}: there is no home called "${row.property_name}". Check the spelling`);
-      continue;
-    }
-
-    // Dates and prices must make sense before anything is written
-    const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().startsWith(day); // a real day: 31 February would turn into 3 March
-    if (!isDay(row.check_in) || !isDay(row.check_out)) {
-      errors.push(`Row ${rowNum}: write both dates like 2027-01-31`);
-      continue;
-    }
-    const nights = Math.round((Date.parse(row.check_out) - Date.parse(row.check_in)) / 86_400_000); // length of the stay
-    if (nights < 1) {
-      errors.push(`Row ${rowNum}: check_out must be after check_in`);
-      continue;
-    }
-    const amount = (value: string | number | undefined, empty: number) => String(value ?? "").trim() === "" ? empty : Number(value); // empty cell: use the normal amount
-    const gross = amount(row.gross, Number(prop.baseRate) * nights); // default to normal price × nights
-    const fees  = amount(row.fees, gross * 0.03);      // default to 3% platform fee
-    if (![gross, fees].every((value) => Number.isFinite(value) && value >= 0)) {
-      errors.push(`Row ${rowNum}: write the price and the fees as plain numbers, like 1200.50`);
-      continue;
-    }
+    const { home: prop, nights, gross, fees } = checked; // amounts to save
 
     // Resolve channel — create if it doesn't exist for this property
     let channel = allChannels.find(

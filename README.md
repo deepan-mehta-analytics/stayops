@@ -450,7 +450,7 @@ The app is deployed and publicly accessible at:
 | `npm run build` | Production build |
 | `npm run lint` | ESLint across all TypeScript files |
 | `npx tsc --noEmit` | TypeScript typecheck (no output files) |
-| `npm test` | Run Vitest unit suite (93 tests) |
+| `npm test` | Run Vitest unit suite (110 tests) |
 | `npm run e2e` | Build the app and run the browser tests against a throwaway database |
 | `npm run record:demo` | Record real AI answers for the demo (needs an Anthropic key, costs less than $0.25) |
 | `npm run seed` | Truncate all tables and repopulate with demo data |
@@ -469,7 +469,7 @@ The app is deployed and publicly accessible at:
 |---|---|---|
 | Lint | ESLint (`eslint-config-next`) | Every push to `main` via CI |
 | Type check | TypeScript `tsc --noEmit` | Every push to `main` via CI |
-| Unit tests | Vitest — 13 test files, 93 tests | Every push to `main` via CI |
+| Unit tests | Vitest — 13 test files, 110 tests | Every push to `main` via CI |
 | Browser tests | Playwright — 10 tests (9 on a computer size, 1 on a phone size) | Every push to `main` via CI |
 
 CI runs on Node 24 with four parallel jobs: Lint & Typecheck, Unit Tests, Browser Tests and Runner pin guard.
@@ -478,12 +478,12 @@ CI runs on Node 24 with four parallel jobs: Lint & Typecheck, Unit Tests, Browse
 # Run locally
 npm run lint
 npx tsc --noEmit
-npm test                   # vitest run — 93 unit tests
+npm test                   # vitest run — 110 unit tests
 npx playwright install chromium   # once, before the browser tests
 npm run e2e                # 10 browser tests
 ```
 
-**Unit test coverage** — 93 tests across 13 files:
+**Unit test coverage** — 110 tests across 13 files:
 
 Phase 1 — `classifyBookings()` pure function, 8 fixtures:
 - `double_book` detection for overlapping guests on the same property
@@ -618,7 +618,7 @@ timeline
                : 14 GitHub repo topics ✅
         v1.2.0 : Conflicts vs Opportunities UI split ✅
                : Dollar-value opportunity estimates ✅
-               : Vitest unit-test suite (8 tests at ship; 93 today) ✅
+               : Vitest unit-test suite (8 tests at ship; 110 today) ✅
     section Phase 2 · AI Agent Layer
         v2.0.0 : Claude tool-calling reconciliation agent ✅
                : Weekly ops report → Slack ✅

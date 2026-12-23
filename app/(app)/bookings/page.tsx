@@ -10,39 +10,30 @@ import { getRequestUser, isDemoUser } from "@/lib/auth/require-user"; // who is 
 
 const LIMIT = 1000;                                   // enough for years, and still quick
 
-// ── Bookings table — server component ─────────────────────
-async function BookingsTable() {
-  const db = createDb();
-
-  const bookings = await db
-    .select({
-      id:           schema.bookings.id,
-      propertyName: schema.properties.name,
-      guestName:    schema.bookings.guestName,
-      checkIn:      schema.bookings.checkIn,
-      checkOut:     schema.bookings.checkOut,
-      channelName:  schema.bookings.channelName,
-      gross:        schema.bookings.gross,
-    })
-    .from(schema.bookings)
-    .innerJoin(schema.properties, eq(schema.bookings.propertyId, schema.properties.id))
-    .where(ne(schema.bookings.status, "cancelled"))
-    .orderBy(desc(schema.bookings.checkIn))
-    .limit(LIMIT);                                     // latest arrivals
-
-  const today = new Date().toISOString().slice(0, 10);  // the same day for server and browser
-  const listed = bookings.map((booking) => ({ ...booking, twice: sharedNights(booking, bookings).length > 0 })); // mark double bookings
-  return (
-    <>
-      <BookingList bookings={listed} today={today} />
-      {bookings.length === LIMIT && <p className="quiet mt-2 text-sm">Only the {LIMIT} bookings with the latest arrival dates are in this list.</p>}
-    </>
-  );
-}
-
 // ── Page — server component ────────────────────────────────
 export default async function BookingsPage() {
-  const demo = isDemoUser(await getRequestUser());     // demo visitors may not import
+  const db = createDb();                               // shared connection
+  const [user, homes, bookings] = await Promise.all([
+    getRequestUser(),                                  // demo visitors may not import
+    db.select({ name: schema.properties.name, baseRate: schema.properties.baseRate }).from(schema.properties).orderBy(schema.properties.name), // to check a file
+    db
+      .select({
+        id:           schema.bookings.id,
+        propertyName: schema.properties.name,
+        guestName:    schema.bookings.guestName,
+        checkIn:      schema.bookings.checkIn,
+        checkOut:     schema.bookings.checkOut,
+        channelName:  schema.bookings.channelName,
+        gross:        schema.bookings.gross,
+      })
+      .from(schema.bookings)
+      .innerJoin(schema.properties, eq(schema.bookings.propertyId, schema.properties.id))
+      .where(ne(schema.bookings.status, "cancelled"))
+      .orderBy(desc(schema.bookings.checkIn))
+      .limit(LIMIT),                                   // latest arrivals
+  ]);
+  const today = new Date().toISOString().slice(0, 10); // the same day for server and browser
+  const listed = bookings.map((booking) => ({ ...booking, twice: sharedNights(booking, bookings).length > 0 })); // mark double bookings
 
   return (
     <div className="flex flex-col gap-8">
@@ -58,13 +49,14 @@ export default async function BookingsPage() {
       {/* bookings list */}
       <div>
         <h2 className="text-lg font-semibold mb-3">Your bookings</h2>
-        <BookingsTable />
+        <BookingList bookings={listed} today={today} />
+        {bookings.length === LIMIT && <p className="quiet mt-2 text-sm">Only the {LIMIT} bookings with the latest arrival dates are in this list.</p>}
       </div>
 
       {/* import section */}
       <div>
         <h2 className="text-lg font-semibold mb-3">Add bookings</h2>
-        <ImportForm readOnly={demo} />
+        <ImportForm readOnly={isDemoUser(user)} homes={homes} saved={bookings} today={today} />
       </div>
 
     </div>

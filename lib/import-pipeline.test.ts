@@ -3,7 +3,8 @@ import { describe, it, expect, beforeAll } from "vitest";                // test
 import type { Db } from "@/db/index";                                    // DB type
 import * as schema from "@/db/schema";                                   // table definitions
 import { openThrowawayDatabase } from "@/e2e/throwaway-database";        // in-memory Postgres
-import { processImportRows, type ImportRow } from "@/lib/import-pipeline"; // code under test
+import { processImportRows } from "@/lib/import-pipeline";              // code under test
+import type { ImportRow } from "@/lib/import-rows";                      // one booking
 
 let db: Db;                                                              // throwaway database
 const row = (changes: Partial<ImportRow>): ImportRow => ({               // a good row, with one change

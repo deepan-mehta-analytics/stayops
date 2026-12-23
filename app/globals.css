@@ -248,3 +248,12 @@
   .booking-row { animation: booking-row 0.35s ease-out var(--at, 0s) backwards; }
 }
 @keyframes booking-row { from { opacity: 0; transform: translateX(-14px); } }
+
+/* ── Add bookings ───────────────────────────────────────── */
+.drop-field { border-color: rgb(11 95 136 / 0.5); background: rgb(255 255 255 / 0.4); transition: box-shadow 0.2s, background-color 0.2s, border-color 0.2s; }
+.drop-field:hover { box-shadow: inset 0 0 40px -14px rgb(11 143 201 / 0.55); }
+.drop-over { border-style: solid; border-color: #d98200; background: #fff3df; box-shadow: 0 0 0 3px #ffe6c4, 0 0 34px 2px rgb(214 142 40 / 0.55); }
+@media (prefers-reduced-motion: no-preference) {
+  .check-tile { animation: check-tile 0.3s ease-out var(--at, 0s) backwards; }
+}
+@keyframes check-tile { from { opacity: 0; transform: scale(0.2); } }
