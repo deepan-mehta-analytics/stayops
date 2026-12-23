@@ -1,4 +1,5 @@
 import { Suspense }        from "react";                                 // PostHogProvider reads the address in the browser
+import { CompanyNotice }   from "@/components/company-notice";           // whose names these are
 import { StayCalendar }    from "@/components/console/stay-calendar";    // the same calendar as in the app
 import { ViewDemoButton }  from "@/components/demo/view-demo-button";    // opens the demo
 import { ConflictExamples } from "@/components/marketing/conflict-examples"; // four problems, drawn
@@ -56,6 +57,7 @@ export default async function LandingPage({
         </main>
 
         <footer className="border-t border-[#13425f]/20 px-6 py-6">
+          <div className="mx-auto mb-5 max-w-6xl"><CompanyNotice /></div>
           <div className="quiet mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-sm sm:flex-row">
             <span>© 2026 Deepan Mehta. All rights reserved.</span>
             <span className="flex gap-6">

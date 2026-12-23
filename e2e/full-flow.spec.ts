@@ -99,6 +99,7 @@ test("every page fits the screen and has no script errors", async ({ page }) => 
   for (const path of ["/", "/login", "/dashboard", "/bookings", "/reconciliation", "/reports"]) { // all pages
     await page.goto(path, { waitUntil: "load" });
     await expect(page.getByRole("heading").first()).toBeVisible();       // something to read
+    if (path !== "/login") await expect(page.getByText("StayOps is an independent project.")).toBeVisible(); // names of other companies
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0); // no sideways scrolling
   }
   expect(errors).toEqual([]);                                            // none

@@ -75,6 +75,8 @@ It models the real-world operator workflow of importing bookings from Airbnb, Bo
 
 - **Demo without an account** — a cookie that only allows looking; every route that writes answers 403. No shared password and no database user behind it
 - **Weekly demo refresh** — a Monday cron job rebuilds the demo bookings in one transaction. It keeps contact requests and reports, and stops if it finds a home or a booking that is not demo data
+- **Booking list** — search, filter, sort, nights booked twice marked, save as CSV
+- **File check before adding** — each row is ready, booked twice, already here or wrong, and nothing is saved until you press Add
 - **Stay calendar** — the next 14 nights for each home; nights booked twice are framed
 - **Browser tests** — Playwright runs on computer and phone sizes against a throwaway in-memory Postgres, so CI needs no secrets
 
@@ -480,7 +482,7 @@ npm run lint
 npx tsc --noEmit
 npm test                   # vitest run — 110 unit tests
 npx playwright install chromium   # once, before the browser tests
-npm run e2e                # 10 browser tests
+npm run e2e                # 11 browser tests
 ```
 
 **Unit test coverage** — 110 tests across 13 files:
@@ -692,3 +694,5 @@ StayOps uses a **synthetically generated demo dataset** — there is no external
 ## 📄 License
 
 **All rights reserved.** © 2026 Deepan Mehta. The code is published for viewing only; no licence is granted to use, copy, modify or distribute it without written permission — see [LICENSE](LICENSE). Versions up to and including `2a4d449` (release `v4.0.1`) were released under the MIT License, and copies of those versions stay under it.
+
+Airbnb, Booking.com, MakeMyTrip, Google Sheets, Slack, Claude and other names belong to their owners. StayOps is an independent project; these companies did not make, sponsor or approve it.

@@ -1,5 +1,6 @@
 import { Poppins } from "next/font/google";                    // Poppins — brand font matching landing page
 import { Nav } from "@/components/nav";                        // operator navigation bar
+import { CompanyNotice } from "@/components/company-notice";    // whose names these are
 import { CornerLight } from "@/components/console/corner-light"; // effect on cards
 import { DemoBanner } from "@/components/demo/demo-banner";    // "Demo mode" notice
 import { getRequestUser, isDemoUser } from "@/lib/auth/require-user"; // who is looking?
@@ -29,6 +30,9 @@ export default async function AppLayout({
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {children}                                               {/* page content injected by Next.js router */}
       </main>
+      <footer className="border-t border-[#13425f]/20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5"><CompanyNotice demo={demo} /></div>
+      </footer>
     </div>
   );
 }
