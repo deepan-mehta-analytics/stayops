@@ -239,3 +239,12 @@
 @keyframes chart-beam { from { left: -160px; opacity: 1; } to { left: 100%; opacity: 1; } }
 @keyframes chart-bar { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0); } }
 @keyframes clash-frame { 50% { box-shadow: 0 0 24px 4px rgb(255 176 32 / 0.75); } }
+
+/* ── Rows of the booking list ───────────────────────────── */
+.booking-row td:first-child { box-shadow: inset 4px 0 0 -1px color-mix(in srgb, var(--site) 45%, transparent); transition: box-shadow 0.2s; }
+.booking-row:hover td:first-child { box-shadow: inset 5px 0 0 var(--site), inset 34px 0 30px -26px var(--site); }
+.tonight-dot { box-shadow: 0 0 0 2px #ffe6c4, 0 0 12px 3px rgb(255 176 32 / 0.85); }
+@media (prefers-reduced-motion: no-preference) {
+  .booking-row { animation: booking-row 0.35s ease-out var(--at, 0s) backwards; }
+}
+@keyframes booking-row { from { opacity: 0; transform: translateX(-14px); } }

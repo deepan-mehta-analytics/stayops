@@ -50,6 +50,19 @@ test("demo visitors get a clear message or a labelled recording, never a live an
   await expect(page.getByText("The AI is working")).toBeHidden();       // and it ends
 });
 
+test("bookings can be searched, filtered and saved", async ({ page }) => {
+  await openDemo(page);
+  await page.goto("/bookings");                                          // list
+  await page.getByLabel("Search for a guest or a home").fill("alice");   // a planted guest
+  await expect(page.locator(".booking-row")).toHaveCount(2);             // in the list two times
+  await page.getByRole("button", { name: "Airbnb" }).click();            // one booking site
+  await expect(page.locator(".booking-row")).toHaveCount(1);             // one left
+  await expect(page.getByRole("link", { name: "Booked twice: see conflicts" })).toBeVisible(); // still marked
+  const download = page.waitForEvent("download");                        // the file
+  await page.getByRole("button", { name: "Save this list (CSV)" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^bookings-.*\.csv$/); // saved
+});
+
 test("importing is off in the demo", async ({ page }) => {
   await openDemo(page);
   await page.goto("/bookings");                                          // import form
