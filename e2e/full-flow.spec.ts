@@ -37,6 +37,8 @@ test("demo dashboard has current numbers and nights booked twice", async ({ page
   await expect(page.locator(".panel", { hasText: "Nights sold" })).toContainText(/[1-9]\d*%/); // never 0%
   await expect(page.locator(".panel", { hasText: "Revenue" }).first()).toContainText(/\$[1-9]/); // never $0
   await expect(page.getByRole("group", { name: "Calendar of the next 14 nights" })).toContainText(/nights? booked twice/); // the planted conflict
+  await page.getByRole("button", { name: /Alice Chen.*Booked twice/ }).first().focus(); // point at a double booking
+  await expect(page.getByText(/^Booked twice: 3 nights also booked by Alice Chen/)).toBeVisible(); // the card explains it
 });
 
 test("demo visitors get a clear message or a labelled recording, never a live answer", async ({ page }) => {

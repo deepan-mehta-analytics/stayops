@@ -206,6 +206,7 @@ export async function getStayCalendar(db: Db, nights = 14) {
         checkIn:      schema.bookings.checkIn,
         checkOut:     schema.bookings.checkOut,
         channelName:  schema.bookings.channelName,
+        gross:        schema.bookings.gross,
       })
       .from(schema.bookings)
       .innerJoin(schema.properties, eq(schema.bookings.propertyId, schema.properties.id))

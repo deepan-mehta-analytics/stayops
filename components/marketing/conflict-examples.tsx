@@ -6,6 +6,7 @@ const AIRBNB = channelLook("airbnb").colour;                             // same
 const BOOKING = channelLook("booking").colour;
 const DIRECT = channelLook("direct").colour;
 const MARK = "#ffe6c4";                                                  // marks the problem
+const TWICE = "#ffb020";                                                 // booked twice, as in the calendar
 
 const Bar = ({ x, y, width, colour }: { x: number; y: number; width: number; colour: string }) =>
   <rect x={x} y={y} width={width} height="18" rx="5" fill={colour} />;   // one booking
@@ -14,12 +15,12 @@ const PROBLEMS: { title: string; text: string; edge: string; drawing: ReactNode 
   {
     title: "Double-booked", edge: "#b01e60",
     text: "Two guests have the same nights in the same home.",
-    drawing: <><Bar x={16} y={24} width={120} colour={AIRBNB} /><Bar x={104} y={48} width={120} colour={BOOKING} /><rect x="104" y="16" width="32" height="58" rx="5" fill={MARK} fillOpacity=".18" stroke={MARK} strokeWidth="2" /></>,
+    drawing: <><Bar x={16} y={24} width={120} colour={AIRBNB} /><Bar x={104} y={48} width={120} colour={BOOKING} /><rect x="104" y="16" width="32" height="58" rx="5" fill={TWICE} fillOpacity=".18" stroke={TWICE} strokeWidth="2" /></>,
   },
   {
     title: "Entered twice", edge: "#7d4f0c",
     text: "One guest is in your list two times for the same nights.",
-    drawing: <><Bar x={50} y={24} width={140} colour={AIRBNB} /><Bar x={50} y={48} width={140} colour={BOOKING} /><rect x="42" y="16" width="156" height="58" rx="5" fill="none" stroke={MARK} strokeWidth="2" /></>,
+    drawing: <><Bar x={50} y={24} width={140} colour={AIRBNB} /><Bar x={50} y={48} width={140} colour={BOOKING} /><rect x="42" y="16" width="156" height="58" rx="5" fill="none" stroke={TWICE} strokeWidth="2" /></>,
   },
   {
     title: "Unusual price", edge: "#5b3fb0",

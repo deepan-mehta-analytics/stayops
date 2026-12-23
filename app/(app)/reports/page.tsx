@@ -4,7 +4,7 @@ import { createDb } from "@/db/index";                // DB factory
 import * as schema from "@/db/schema";                // table definitions
 import { eq, ne } from "drizzle-orm";                 // query helpers
 import { StatCard } from "@/components/console/stat-card"; // number cards
-import { ChannelGrid } from "@/components/console/channel-grid"; // circles
+import { BookingBars } from "@/components/console/booking-bars"; // one bar for each booking
 import { channelLook } from "@/components/console/channels"; // channel names
 
 export default async function ReportsPage() {
@@ -13,6 +13,8 @@ export default async function ReportsPage() {
   // Fetch all non-cancelled bookings with property name
   const all = await db
     .select({
+      id:           schema.bookings.id,
+      guestName:    schema.bookings.guestName,
       gross:        schema.bookings.gross,
       channelName:  schema.bookings.channelName,
       propertyName: schema.properties.name,
@@ -68,11 +70,11 @@ export default async function ReportsPage() {
         <StatCard edge="green" label="Revenue" value={`$${Math.round(totalRevenue).toLocaleString("en-US")}`} note="before fees to booking sites" />
       </div>
 
-      {/* drawing: home by channel */}
+      {/* drawing: homes and booking sites */}
       {all.length > 0 && (
         <div>
           <h2 className="text-lg font-semibold mb-3">Where do the bookings for each home come from?</h2>
-          <ChannelGrid cells={all.map((b) => ({ home: b.propertyName, channel: b.channelName ?? "unknown", revenue: Number(b.gross ?? 0) }))} />
+          <BookingBars stays={all.map((b) => ({ id: b.id, propertyName: b.propertyName, channelName: b.channelName, guestName: b.guestName, checkIn: b.checkIn, checkOut: b.checkOut, gross: b.gross }))} />
         </div>
       )}
 

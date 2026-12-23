@@ -1,6 +1,6 @@
 // ── Tests: calendar layout ────────────────────────────────
 import { describe, it, expect } from "vitest";                           // test primitives
-import { addDays, layOutStays, readableDates, type Stay } from "@/lib/stay-calendar";   // code under test
+import { addDays, layOutStays, nightsOf, readableDates, sharedNights, shortDate, weekday, type Stay } from "@/lib/stay-calendar";   // code under test
 
 const stay = (id: string, checkIn: string, checkOut: string): Stay => ({ id, propertyName: "Cabin", guestName: id, checkIn, checkOut, channelName: "airbnb" }); // a booking
 
@@ -34,5 +34,24 @@ describe("layOutStays", () => {
   it("shows a home without bookings as free, and adds days across a new year", () => {
     expect(layOutStays(["Cabin"], [], "2026-12-24", 14)[0]).toMatchObject({ freeNights: 14, lanes: 1 }); // empty home
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");                 // new year
+  });
+});
+
+describe("facts for the calendar's cards", () => {
+  const stay = (id: string, checkIn: string, checkOut: string, propertyName = "Cabin"): Stay => ({ id, propertyName, guestName: id, checkIn, checkOut, channelName: "airbnb" }); // one booking
+  const ann = stay("ann", "2027-01-01", "2027-01-05");                   // four nights
+
+  it("finds who shares nights, and how many", () => {
+    const others = [ann, stay("ben", "2027-01-03", "2027-01-08"), stay("cat", "2027-01-05", "2027-01-06"), stay("dan", "2027-01-01", "2027-01-05", "Villa")]; // same home, next guest, other home
+    expect(sharedNights(ann, others).map(({ other, nights }) => [other.id, nights])).toEqual([["ben", 2]]); // only Ben
+  });
+
+  it("puts empty nights in a row together", () => {
+    const [cabin] = layOutStays(["Cabin"], [stay("a", "2027-01-02", "2027-01-03"), stay("b", "2027-01-05", "2027-01-06")], "2027-01-01", 6); // nights 1 and 4 are taken
+    expect(cabin.freeRuns).toEqual([{ from: 0, to: 1 }, { from: 2, to: 4 }, { from: 5, to: 6 }]); // 1, 2 and 1 night
+  });
+
+  it("writes days the same way everywhere", () => {
+    expect([shortDate("2027-09-04"), weekday("2027-09-04"), nightsOf(ann)]).toEqual(["4 Sep", "Sat", 4]); // date, day, length
   });
 });

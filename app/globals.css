@@ -220,3 +220,22 @@
 .animate-fade-in-up {
   animation: fade-in-up 0.4s ease-out both;
 }
+
+/* ── Bars and beam in the drawings ──────────────────────── */
+.window button { cursor: pointer; }
+.window .chart-bar { transition: filter 0.2s, opacity 0.2s; }
+.window .chart-bar:is(:hover, :focus-visible) { z-index: 2; filter: brightness(1.18) drop-shadow(0 0 8px rgb(255 255 255 / 0.5)); }
+.window .chart-bar[data-dim="true"] { opacity: 0.3; }
+
+.chart-beam {                                        /* one light passes over the calendar, once */
+  position: absolute; inset-block: 0; left: 0; width: 160px; opacity: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 230 196 / 0.1) 70%, rgb(255 230 196 / 0.8));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chart-beam { animation: chart-beam 1.4s ease-in-out; }
+  .window .chart-bar { animation: chart-bar 0.45s ease-out var(--at, 0s) backwards; }
+  .clash-frame { animation: clash-frame 1.1s ease-in-out 1.2s 3; }
+}
+@keyframes chart-beam { from { left: -160px; opacity: 1; } to { left: 100%; opacity: 1; } }
+@keyframes chart-bar { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0); } }
+@keyframes clash-frame { 50% { box-shadow: 0 0 24px 4px rgb(255 176 32 / 0.75); } }
