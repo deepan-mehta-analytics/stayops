@@ -471,8 +471,8 @@ The app is deployed and publicly accessible at:
 |---|---|---|
 | Lint | ESLint (`eslint-config-next`) | Every push to `main` via CI |
 | Type check | TypeScript `tsc --noEmit` | Every push to `main` via CI |
-| Unit tests | Vitest — 13 test files, 110 tests | Every push to `main` via CI |
-| Browser tests | Playwright — 10 tests (9 on a computer size, 1 on a phone size) | Every push to `main` via CI |
+| Unit tests | Vitest — 15 test files, 110 tests | Every push to `main` via CI |
+| Browser tests | Playwright — 11 tests (10 on a computer size, 1 on a phone size) | Every push to `main` via CI |
 
 CI runs on Node 24 with four parallel jobs: Lint & Typecheck, Unit Tests, Browser Tests and Runner pin guard.
 
@@ -485,7 +485,7 @@ npx playwright install chromium   # once, before the browser tests
 npm run e2e                # 11 browser tests
 ```
 
-**Unit test coverage** — 110 tests across 13 files:
+**Unit test coverage** — 110 tests across 15 files:
 
 Phase 1 — `classifyBookings()` pure function, 8 fixtures:
 - `double_book` detection for overlapping guests on the same property
