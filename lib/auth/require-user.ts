@@ -1,0 +1,38 @@
+// ── Who may call an API route ─────────────────────────────
+// proxy.ts skips /api/*, so every route that writes data or costs money checks here.
+import { getSupabaseServer } from "@/lib/supabase/server";               // Supabase client tied to the request cookies
+
+// ── Types ─────────────────────────────────────────────────
+export type RequestUser = { id: string; email: string | null; isDemo: boolean }; // the signed-in person
+export type Guard = { user: RequestUser } | { response: Response };      // either let through or a ready refusal
+
+// ── Who is asking? ────────────────────────────────────────
+export async function getRequestUser(): Promise<RequestUser | null> {
+  const supabase = await getSupabaseServer();                            // client for this request
+  const { data: { user } } = await supabase.auth.getUser();              // verified by Supabase, never just read from the cookie
+  if (!user) return null;                                                // nobody is signed in
+  const demoId = process.env.DEMO_USER_ID;                               // the demo account's ID, if one is set up
+  return { id: user.id, email: user.email ?? null, isDemo: Boolean(demoId) && user.id === demoId }; // mark the demo account
+}
+
+export function isDemoUser(user: RequestUser | null): boolean {
+  return user?.isDemo ?? false;                                          // signed out counts as "not demo"
+}
+
+// ── Must be signed in ─────────────────────────────────────
+export async function requireUser(): Promise<Guard> {
+  const user = await getRequestUser().catch((error) => {                 // sign-in service unreachable
+    console.error("[auth] user check failed:", error);                   // leave a trace for the owner
+    return null;                                                         // refuse rather than let through
+  });
+  if (!user) return { response: Response.json({ error: "Sign in required" }, { status: 401 }) }; // not signed in
+  return { user };                                                       // let through
+}
+
+// ── Must be signed in and allowed to change data ──────────
+export async function requireWriter(): Promise<Guard> {
+  const guard = await requireUser();                                     // first: signed in at all?
+  if ("response" in guard) return guard;                                 // pass the refusal on
+  if (guard.user.isDemo) return { response: Response.json({ error: "Demo is read-only" }, { status: 403 }) }; // demo may only look
+  return guard;                                                          // let through
+}

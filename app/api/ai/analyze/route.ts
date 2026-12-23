@@ -1,10 +1,14 @@
 // ── Streaming analysis route ──────────────────────────────
+import { requireUser } from "@/lib/auth/require-user";                   // sign-in check
 import { createDb } from "@/db/index";                                   // DB factory
 import * as schema from "@/db/schema";                                   // table definitions
 import { eq } from "drizzle-orm";                                        // equality operator
 import { streamAnalysis } from "@/lib/ai-agent";                         // agentic loop function
 
 export async function POST(req: Request) {
+  const guard = await requireUser();                                     // who is asking?
+  if ("response" in guard) return guard.response;                        // refuse before reading, writing or spending
+
   const { flagId } = await req.json();                                   // extract flagId from request body
 
   const db   = createDb();                                               // open DB connection

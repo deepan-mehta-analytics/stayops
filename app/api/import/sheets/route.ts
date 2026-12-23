@@ -1,6 +1,7 @@
 // ── Google Sheets import route ─────────────────────────────
 import { NextResponse } from "next/server";           // Next.js response helper
 import { google } from "googleapis";                  // Google APIs client
+import { requireWriter } from "@/lib/auth/require-user";                 // sign-in check
 import { createDb } from "@/db/index";                // DB factory
 import { processImportRows, type ImportRow } from "@/lib/import-pipeline"; // shared pipeline
 
@@ -11,6 +12,9 @@ function extractSpreadsheetId(urlOrId: string): string {
 }
 
 export async function POST(request: Request) {
+  const guard = await requireWriter();                                   // who is asking?
+  if ("response" in guard) return guard.response;                        // refuse before reading, writing or spending
+
   // Return 501 if credentials are not configured
   const saJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
   if (!saJson) {

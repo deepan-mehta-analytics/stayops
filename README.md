@@ -267,9 +267,14 @@ stayops/
 │       │   ├── analyze/route.ts  ← POST: stream Claude analysis for a flag
 │       │   ├── resolve/route.ts  ← POST: accept proposal, write audit trail
 │       │   └── feedback/route.ts ← POST: record 👍/👎 without resolving
-│       └── cron/
-│           ├── weekly-report/route.ts     ← POST: generate + deliver weekly report (CRON_SECRET guarded)
-│           └── generate-turnovers/route.ts ← POST: idempotent nightly turnover creation
+│       ├── import/
+│       │   ├── csv/route.ts      ← POST: import bookings from a CSV file (sign-in required)
+│       │   └── sheets/route.ts   ← POST: import bookings from Google Sheets (sign-in required)
+│       ├── leads/route.ts        ← POST: public lead form (honeypot + Zod validation)
+│       └── cron/                 ← Called by Vercel Cron via GET (CRON_SECRET guarded)
+│           ├── weekly-report/route.ts     ← Generate + deliver weekly report
+│           ├── generate-turnovers/route.ts ← Idempotent nightly turnover creation
+│           └── keepalive/route.ts         ← Daily query so the free-tier database isn't paused
 │
 ├── components/
 │   ├── nav.tsx                   ← Ops console nav — Dashboard/Bookings/Reconciliation/Reports + sign-out
@@ -302,6 +307,7 @@ stayops/
 │   └── reset-flags.ts            ← Truncates reconciliation_flags so the engine re-classifies on next load
 │
 ├── lib/
+│   ├── auth/                     ← requireUser() / requireWriter() sign-in checks for API routes + Vitest (18 fixtures)
 │   ├── reconciliation.ts         ← Pure classifyBookings() engine + runReconciliation() orchestrator
 │   ├── reconciliation.test.ts    ← Vitest — 8 fixtures for classifyBookings()
 │   ├── ai-agent.ts               ← Claude tool-calling agent: tools, system prompt, streamAnalysis(), resolveFlag()
@@ -333,7 +339,7 @@ stayops/
 │       └── supabase-keep-alive.yaml ← Scheduled ping every 4 hours so the free-tier Supabase project isn't paused
 │
 ├── .env.local.example            ← All required env vars documented with comments
-├── vercel.json                   ← Cron schedules: weekly-report (Mon 08:00 UTC) + turnovers (daily midnight)
+├── vercel.json                   ← Cron schedules: weekly-report (Mon 08:00 UTC) + turnovers (daily midnight) + keepalive (daily noon)
 ├── drizzle.config.ts             ← Drizzle Kit config pointing to Supabase
 ├── next.config.ts                ← Next.js 16 configuration
 ├── components.json               ← shadcn/ui registry config
@@ -445,7 +451,7 @@ The app is deployed and publicly accessible at:
 | `npm run build` | Production build |
 | `npm run lint` | ESLint across all TypeScript files |
 | `npx tsc --noEmit` | TypeScript typecheck (no output files) |
-| `npm test` | Run Vitest unit suite (27 tests — reconciliation, AI agent, weekly report, leads API) |
+| `npm test` | Run Vitest unit suite (45 tests — reconciliation, AI agent, weekly report, leads API, route sign-in checks) |
 | `npm run seed` | Truncate all tables and repopulate with demo data |
 | `npm run reset:flags` | Clear `reconciliation_flags` so engine re-classifies on next `/reconciliation` load |
 | `npm run db:generate` | Generate SQL migration files from `db/schema.ts` |
@@ -462,18 +468,18 @@ The app is deployed and publicly accessible at:
 |---|---|---|
 | Lint | ESLint (`eslint-config-next`) | Every push to `main` via CI |
 | Type check | TypeScript `tsc --noEmit` | Every push to `main` via CI |
-| Unit tests | Vitest — 4 test files, 27 tests | Every push to `main` via CI |
+| Unit tests | Vitest — 6 test files, 45 tests | Every push to `main` via CI |
 
-CI runs on Node 24 with two parallel jobs (Lint & Typecheck + Unit Tests). All runs green on `main`.
+CI runs on Node 24 with three parallel jobs (Lint & Typecheck + Unit Tests + Runner pin guard). All runs green on `main`.
 
 ```bash
 # Run locally
 npm run lint
 npx tsc --noEmit
-npm test                   # vitest run — 27 unit tests
+npm test                   # vitest run — 45 unit tests
 ```
 
-**Unit test coverage** — 27 tests across 4 modules:
+**Unit test coverage** — 45 tests across 6 files:
 
 Phase 1 — `classifyBookings()` pure function, 8 fixtures:
 - `double_book` detection for overlapping guests on the same property
@@ -501,9 +507,14 @@ Phase 3 — `lib/leads-api.test.ts`, 4 fixtures:
 - Invalid email → 400, no insert
 - Optional fields (propertyCount, channelsUsed, message) passed through correctly
 
+API security — `lib/auth/`, 18 fixtures:
+- Signed out → 401 on every AI and import route; read-only account → 403 on every route that writes
+- A refused request never reaches the database or the AI model
+- Every file under `app/api/` must contain a check, so a new unguarded route fails CI
+
 ### Roadmap — Integration and E2E Tests
 
-API route handler integration tests and Playwright end-to-end tests are planned for v4.1.0.
+Sign-in checks on the API routes are unit-tested; fuller route integration tests and Playwright end-to-end tests are planned for v4.1.0.
 
 ---
 
@@ -569,7 +580,7 @@ Phase 2 shipped (v2.0.0). `ANTHROPIC_API_KEY` is configured in Vercel and the AI
 
 ## ⚠️ Known Limitations
 
-- **Auth is single-tenant** — Supabase Auth (email/password) is implemented and middleware-protected; all ops console routes require sign-in. Self-signup, per-user Row-Level Security data isolation, and multi-tenant user management are post-MVP scope
+- **Auth is single-tenant** — Supabase Auth (email/password) is implemented and middleware-protected; all ops console pages and the AI and import API routes require sign-in. Self-signup, per-user Row-Level Security data isolation, and multi-tenant user management are post-MVP scope
 - **No direct channel APIs in this build** — Airbnb has no public API and Booking.com connectivity needs partner access. CSV and Google Sheets import is the realistic operator workflow, matching how operators actually export their booking data. Production option: live booking sync through Booking.com's Connectivity Partner programme or a channel-manager API
 - **Gap flag classification** — 1-night "orphan" windows between stays are detected but shown only as a footnote count (typically unsellable under a 2-night minimum). 2–3 night gaps are shown as revenue Opportunities with a `$` estimate. 4+ night gaps are treated as intentional vacancy and not flagged.
 
@@ -599,7 +610,7 @@ timeline
                : 14 GitHub repo topics ✅
         v1.2.0 : Conflicts vs Opportunities UI split ✅
                : Dollar-value opportunity estimates ✅
-               : Vitest unit-test suite (8 tests at ship; 27 today) ✅
+               : Vitest unit-test suite (8 tests at ship; 45 today) ✅
     section Phase 2 · AI Agent Layer
         v2.0.0 : Claude tool-calling reconciliation agent ✅
                : Weekly AI ops report → Slack ✅

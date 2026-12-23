@@ -1,10 +1,14 @@
 // ── CSV import route ───────────────────────────────────────
 import { NextResponse } from "next/server";           // Next.js response helper
 import Papa from "papaparse";                         // CSV parser (works server-side)
+import { requireWriter } from "@/lib/auth/require-user";                 // sign-in check
 import { createDb } from "@/db/index";                // DB factory
 import { processImportRows, type ImportRow } from "@/lib/import-pipeline"; // shared pipeline
 
 export async function POST(request: Request) {
+  const guard = await requireWriter();                                   // who is asking?
+  if ("response" in guard) return guard.response;                        // refuse before reading, writing or spending
+
   try {
     // Parse multipart form data to extract the uploaded file
     const formData = await request.formData();
