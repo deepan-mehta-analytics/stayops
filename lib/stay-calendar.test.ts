@@ -7,6 +7,7 @@ const stay = (id: string, checkIn: string, checkOut: string): Stay => ({ id, pro
 describe("readableDates", () => {
   it("writes date pairs in words that stay on one line, and leaves other text alone", () => {
     expect(readableDates("Double-booked: Ann (2027-01-12→2027-01-17) on Cabin")).toBe("Double-booked: Ann (12\u00a0Jan to 17\u00a0Jan\u00a02027) on Cabin"); // a pair
+    expect(readableDates("2027-02-16")).toBe("16\u00a0Feb\u00a02027"); // one date
     expect(readableDates("$225/night is 50% above base rate $150")).toBe("$225/night is 50% above base rate $150"); // no dates
   });
 });

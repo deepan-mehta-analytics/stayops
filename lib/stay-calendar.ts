@@ -9,12 +9,13 @@ export function addDays(day: string, count: number): string {            // "202
   return new Date(Date.parse(day) + count * DAY).toISOString().slice(0, 10);
 }
 
-// "2027-01-12→2027-01-17" becomes "12 Jan to 17 Jan 2027", with spaces that never break over two lines.
+// "2027-01-12→2027-01-17" becomes "12 Jan to 17 Jan 2027" and "2027-02-16" becomes "16 Feb 2027", with spaces that never break over two lines.
 export function readableDates(text: string): string {
   const write = (day: string, options: Intl.DateTimeFormatOptions) =>
     new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { ...options, timeZone: "UTC" }).replaceAll(" ", "\u00a0"); // same day for everyone
   return text.replace(/(\d{4}-\d{2}-\d{2})\s*→\s*(\d{4}-\d{2}-\d{2})/g, (_, from: string, to: string) =>
-    `${write(from, { day: "numeric", month: "short" })} to ${write(to, { day: "numeric", month: "short", year: "numeric" })}`); // first date without the year
+    `${write(from, { day: "numeric", month: "short" })} to ${write(to, { day: "numeric", month: "short", year: "numeric" })}`) // first date without the year
+    .replace(/\d{4}-\d{2}-\d{2}/g, (day) => write(day, { day: "numeric", month: "short", year: "numeric" })); // dates on their own
 }
 
 export function layOutStays(homes: string[], stays: Stay[], today: string, nights: number): HomeRow[] {

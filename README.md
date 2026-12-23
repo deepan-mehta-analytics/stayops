@@ -4,23 +4,23 @@
 
 Short/mid-term rental operators manage bookings across Airbnb, Booking.com, and direct channels — reconciled manually in spreadsheets. **StayOps** replaces that workflow with a unified AI-assisted operations console, live on Vercel.
 
-### What's live now — v4.0.1
+### What it does
 
 - 📥 **Multi-channel ingestion** — CSV upload and Google Sheets API import; all rows deduplicated via SHA-256 `source_row_hash` so re-importing is always idempotent
 - ⚙️ **Rule-based reconciliation engine** — detects four conflict types: duplicate bookings, double-bookings, pricing anomalies (>25% deviation from base rate), and upsell gap nights; writes structured flags with plain-English reasons
 - 📊 **Live KPI dashboard** — occupancy %, ADR, gross revenue, and upcoming turnovers computed from real Postgres rows via `force-dynamic` server components
 - 🗂️ **SQL reports page** — revenue by channel and property, ADR breakdown, and booking share %
-- 🎨 **Unified visual identity** — Theme F ops console: navy `#0f172a` nav, mint `#00e5a0` accent, Poppins typography, warm alabaster `#F4F3EF` content area with white table cards and charcoal text
-- 🤖 **AI reconciliation agent** — Claude tool-calling reads flagged conflicts, streams reasoning token-by-token, and proposes a resolution with a 0–100 confidence score; operator accepts or dismisses with 👍/👎 feedback
+- 👀 **Demo without an account** — visitors open the whole console with one click; the server refuses every change, and the demo data is rebuilt every Monday so it stays current
+- 🤖 **AI reconciliation agent** — Claude tool-calling reads flagged conflicts, streams its reasoning live, and proposes a resolution with a 0–100 confidence score; the operator marks the conflict as solved or rates the answer with 👍/👎
 - ⏰ **Vercel Cron automation** — nightly turnover task generation + weekly AI-generated ops report with optional Slack delivery
-- 🌐 **Public landing page** — full-width AI-generated property banner, hero section, animated metrics strip, 6-feature grid, PostHog funnel tracking, and lead capture form with UTM attribution into the `leads` table
+- 🌐 **Public landing page** — shows the product with an example calendar and four drawn conflict types, PostHog funnel tracking, and a contact form with UTM attribution into the `leads` table
 
 ### What's next
 
 | Phase | Version | Features |
 |---|---|---|
-| **Phase 4 — Portfolio Polish** | `v4.0.0` → `v4.0.1` | Dashboard theme ✅ · README screenshots ✅ · Auth hardening ✅ · Next.js 16.4.3 security patch ✅ (v4.0.1) |
-| **Next — E2E Testing** | `v4.1.0` | Playwright E2E suite against the live Vercel deployment (planned) |
+| **Phase 4 — Portfolio Polish** | `v4.0.0` → `v4.0.1` | Auth hardening ✅ · README screenshots ✅ · Next.js security patch ✅ |
+| **Next — Demo and browser tests** | `v4.1.0` (not released yet) | Demo without an account ✅ · Browser tests in CI ✅ · Recorded AI answers for the demo (replay built, recordings to be made) |
 
 Built end-to-end with **Claude Code as the primary coding agent**. The reconciliation engine and AI agent layer are powered by Anthropic's Claude SDK with tool-calling. Every commit traces to a Claude Code session — demonstrating the AI-assisted internal tooling pattern central to modern rental-tech operator and data engineering roles.
 
@@ -53,7 +53,6 @@ It models the real-world operator workflow of importing bookings from Airbnb, Bo
 - **Rule-based reconciliation engine** — detects four conflict types (duplicate bookings, double-bookings, pricing anomalies, upsell gaps) and writes structured `reconciliation_flags` with plain-English reasons
 - **KPI dashboard** — occupancy %, average daily rate (ADR), gross revenue, and upcoming turnovers computed from live Postgres rows via server components
 - **SQL reports page** — revenue by channel and property, ADR breakdown, booking share %
-- **Ops console visual identity** — navy/mint Theme F (always-light); Vega/Green/Blue shadcn CSS variable preset; Poppins font via `next/font/google`
 - **7-table Drizzle schema** — typed, SQL-first ORM schema covering the full operational data model (properties, channels, bookings, reconciliation flags, turnover tasks, leads, reports)
 - **Synthetic demo dataset** — seed script plants exactly 8 conflict events (2 per type) against a realistic backdrop of ~70 clean bookings, with dates computed relative to today so the demo always has live upcoming turnovers
 
@@ -65,18 +64,23 @@ It models the real-world operator workflow of importing bookings from Airbnb, Bo
 
 **Implemented (Phase 3 — v3.0.0):**
 
-- **Direct-booking growth surface** — public landing page with AI-generated property banner, PostHog funnel tracking (pageview → enquiry → lead capture → `leads` table with full UTM attribution), 6 review cards with modal, animated metrics strip, and lead capture form
+- **Direct-booking growth surface** — public landing page with PostHog funnel tracking (pageview → enquiry → lead capture → `leads` table with full UTM attribution) and a contact form
 
 **Implemented (Phase 4 — v4.0.0):**
 
-- **Multi-user authentication** ✅ — Supabase Auth (email/password); `/login` page with full-width property banner, inline forgot-password toggle, PKCE reset-password flow; `proxy.ts` middleware guards all `/dashboard`, `/bookings`, `/reconciliation`, `/reports` routes; sign-out button in the ops console nav
-- **Dashboard theme alignment** ✅ — warm alabaster (`#F4F3EF`) page bg, white table cards, `#E9ECEF` headers, charcoal text, soft drop shadow, subtle `#E2E8F0` row borders; mint logout button with red hover
-- **README screenshots** ✅ — five pages captured at 1280×800 from live Vercel deploy; hero card updated with real reconciliation screenshot
+- **Multi-user authentication** ✅ — Supabase Auth (email/password); `/login` page with inline forgot-password toggle, PKCE reset-password flow; `proxy.ts` middleware guards all `/dashboard`, `/bookings`, `/reconciliation`, `/reports` routes; sign-out button in the ops console nav
+- **README screenshots** ✅ — five pages captured at 1280×800
 
+**Implemented (for v4.1.0, not released yet):**
+
+- **Demo without an account** — a cookie that only allows looking; every route that writes answers 403. No shared password and no database user behind it
+- **Weekly demo refresh** — a Monday cron job rebuilds the demo bookings in one transaction. It keeps contact requests and reports, and stops if it finds a home that is not demo data
+- **Stay calendar** — the next 14 nights for each home; nights sold twice are framed
+- **Browser tests** — Playwright runs on computer and phone sizes against a throwaway in-memory Postgres, so CI needs no secrets
 
 **Planned (v4.1.0):**
 
-- **Playwright E2E** — full end-to-end test suite against the live Vercel deployment
+- **Recorded AI answers for the demo** — the replay is built; the recordings still have to be made with the real agent. Until then the demo says that there is no recorded answer yet
 
 ---
 
@@ -88,14 +92,15 @@ It models the real-world operator workflow of importing bookings from Airbnb, Bo
 | Hosting + Cron | Vercel | Live deploy from `main`; built-in Cron for nightly/weekly jobs |
 | Database | Supabase (Postgres) | Serverless SQL with Row-Level Security; real SQL on display |
 | ORM | Drizzle ORM | SQL-first, fully typed; keeps queries readable rather than hidden |
-| Validation | Zod 4 | Runtime schema validation on all API boundaries |
-| UI Components | shadcn/ui + Tailwind CSS 4 | Accessible component primitives; Vega style with Green/Blue preset |
-| Theme | next-themes + Poppins | Always-light ops console (Theme F: navy/mint); class injection on `<html>` |
+| Validation | Zod 4 | Schema validation on the contact form and the AI analysis route |
+| UI Components | shadcn/ui + Tailwind CSS 4 | Accessible component primitives |
+| Fonts | Poppins + Geist via `next/font` | Hosted with the app, no request to a font service |
 | AI Agent | Anthropic SDK (`claude-opus-4-8`) | Tool-calling reconciliation agent + report generation (Phase 2) |
 | Analytics | PostHog | Funnel events, session capture, conversion tracking (Phase 3) |
 | Sheets Integration | Google Sheets API (service account) | Booking import/export — a real operator workflow |
 | Automation | Vercel Cron | Scheduled reconciliation runs and weekly AI report delivery |
-| CI | GitHub Actions (Node 24) | Lint + typecheck + unit tests on every push to `main` |
+| Browser tests | Playwright + PGlite | Full flow on computer and phone sizes against an in-memory Postgres |
+| CI | GitHub Actions (Node 24) | Lint, typecheck, unit tests and browser tests on every push to `main` |
 | Seed | `tsx` + `crypto` | Deterministic, idempotent demo data generation |
 
 ---
@@ -220,16 +225,15 @@ flowchart TB
 | `/dashboard` — KPI dashboard (occupancy · ADR · revenue) | Frontend | ✅ Done |
 | `/reconciliation` — flags view with badge types | Frontend | ✅ Done |
 | `/reports` — SQL revenue + ADR breakdown | Frontend | ✅ Done |
-| `components/theme-provider.tsx` — next-themes wrapper | UI | ✅ Done |
 | AI reconciliation agent (Claude tool-calling) | AI layer | ✅ Done |
 | Vercel Cron — nightly reconcile + weekly report | Automation | ✅ Done |
 | Weekly AI report → Slack webhook | Automation | ✅ Done |
 | Public landing page + PostHog funnel | Growth | ✅ Done |
 | Lead capture → `leads` table + UTM attribution | Growth | ✅ Done |
-| AI-generated property banner (Gemini triptych) | Growth | ✅ Done |
 | Admin authentication + protected ops console | Security | ✅ Done |
-| Dashboard Theme F — navy/mint/Poppins, always-light ops console | UI | ✅ Done |
-| Playwright E2E test suite | Testing | 🔜 v4.1.0 |
+| Demo without an account + weekly data refresh | Access | ✅ Done, not released yet |
+| Recorded AI answers for the demo | AI layer | 🔜 v4.1.0 |
+| Playwright browser tests | Testing | ✅ Done, not released yet |
 
 ### Built With AI (Claude Code)
 
@@ -246,25 +250,26 @@ stayops/
 │
 ├── app/                          ← Next.js 16 App Router root
 │   ├── layout.tsx                ← Bare HTML shell — fonts + globals only
-│   ├── globals.css               ← Tailwind base + CSS variables (Vega/Green/Blue preset)
-│   ├── (auth)/                   ← Route group — login + password reset (no nav, Poppins)
-│   │   ├── layout.tsx            ← Auth layout — Poppins font, full-page (no centering)
-│   │   ├── login/page.tsx        ← Login page — property banner top, card below, homepage link
+│   ├── globals.css               ← Tailwind base + page styles
+│   ├── (auth)/                   ← Route group — login + password reset (no menu)
+│   │   ├── layout.tsx            ← Auth layout
+│   │   ├── login/page.tsx        ← Login page + View demo
 │   │   └── reset-password/page.tsx ← Password reset — exchanges PKCE code, new password form
-│   ├── (marketing)/              ← Route group — landing page (light, Poppins, PostHog)
-│   │   ├── layout.tsx            ← Marketing layout — Poppins font, OG metadata
-│   │   └── page.tsx              ← Landing page — banner + hero + sections + lead form
-│   ├── (app)/                    ← Route group — ops console (Theme F: always-light, navy/mint nav)
-│   │   ├── layout.tsx            ← App layout — Poppins + Nav wrapper (always-light via CSS vars; no ThemeProvider)
+│   ├── (marketing)/              ← Route group — landing page (PostHog)
+│   │   ├── layout.tsx            ← Marketing layout + page metadata
+│   │   └── page.tsx              ← Landing page
+│   ├── (app)/                    ← Route group — ops console
+│   │   ├── layout.tsx            ← App layout — menu + demo notice
 │   │   ├── dashboard/page.tsx    ← KPI dashboard — occupancy · ADR · revenue · conflicts
 │   │   ├── bookings/
 │   │   │   ├── page.tsx          ← Bookings list — all confirmed bookings across channels
-│   │   │   └── import-form.tsx   ← CSV import client form
-│   │   ├── reconciliation/page.tsx ← Conflict flags + always-visible AI analysis panel
-│   │   └── reports/page.tsx      ← Revenue by channel + property SQL reports
+│   │   │   └── import-form.tsx   ← CSV and Google Sheets import form
+│   │   ├── reconciliation/page.tsx ← Conflict flags + AI help panel
+│   │   └── reports/page.tsx      ← Revenue for each home and booking site
+│   ├── demo/                     ← Open and leave the demo
 │   └── api/
 │       ├── ai/
-│       │   ├── analyze/route.ts  ← POST: stream Claude analysis for a flag
+│       │   ├── analyze/route.ts  ← POST: stream the AI analysis for a flag (demo: recorded answer)
 │       │   ├── resolve/route.ts  ← POST: accept proposal, write audit trail
 │       │   └── feedback/route.ts ← POST: record 👍/👎 without resolving
 │       ├── import/
@@ -273,26 +278,28 @@ stayops/
 │       ├── leads/route.ts        ← POST: public lead form (honeypot + Zod validation)
 │       └── cron/                 ← Called by Vercel Cron via GET (CRON_SECRET guarded)
 │           ├── weekly-report/route.ts     ← Generate + deliver weekly report
+│           ├── refresh-demo/route.ts      ← Rebuild the demo bookings (Mondays)
 │           ├── generate-turnovers/route.ts ← Idempotent nightly turnover creation
 │           └── keepalive/route.ts         ← Daily query so the free-tier database isn't paused
 │
 ├── components/
-│   ├── nav.tsx                   ← Ops console nav — Dashboard/Bookings/Reconciliation/Reports + sign-out
+│   ├── nav.tsx                   ← Ops console nav — Dashboard/Bookings/Conflicts/Reports + sign-out
 │   ├── theme-provider.tsx        ← next-themes wrapper (system-aware)
 │   ├── conflict-slide-over.tsx   ← AI analysis panel — idle/streaming/proposal states
 │   ├── reconciliation-client.tsx ← Client boundary: row selection + slide-over wiring
+│   ├── console/                  ← Number cards, stay calendar, channel grid, conflict names
+│   ├── demo/                     ← View demo button + demo notice
 │   ├── auth/                     ← Auth components (Phase 4)
+│   │   ├── auth-styles.ts        ← Shared classes for the sign-in pages
 │   │   ├── login-form.tsx        ← Sign-in + inline forgot-password toggle (3 modes)
 │   │   ├── reset-password-form.tsx ← PKCE code exchange + new password form
 │   │   └── sign-out-button.tsx   ← Ghost icon button — calls signOut(), redirects to /
 │   ├── marketing/                ← Landing page components (Phase 3)
-│   │   ├── marketing-nav.tsx     ← Sticky transparent nav — Features / How it works / Dashboard / CTA
-│   │   ├── property-banner.tsx   ← Full-bleed AI-generated triptych banner (Gemini)
-│   │   ├── hero.tsx              ← Dark gradient hero — headline + screenshot card + CTAs
-│   │   ├── metrics-strip.tsx     ← Animated counter strip (IntersectionObserver count-up)
-│   │   ├── features-grid.tsx     ← 6 feature cards with stagger animation
-│   │   ├── how-it-works.tsx      ← 3-step horizontal flow section
-│   │   ├── social-proof.tsx      ← 6 review cards (auto-fill grid) + reviews modal
+│   │   ├── marketing-nav.tsx     ← Menu
+│   │   ├── property-banner.tsx   ← Photos (AI-generated)
+│   │   ├── conflict-examples.tsx ← Four conflict types, drawn
+│   │   ├── example-stays.ts      ← Made-up bookings for the example calendar
+│   │   ├── how-it-works.tsx      ← Three steps
 │   │   ├── lead-form.tsx         ← Lead capture form with PostHog funnel events
 │   │   └── posthog-provider.tsx  ← PHProvider wrapper (init via instrumentation-client.ts)
 │   └── ui/
@@ -303,11 +310,15 @@ stayops/
 │   └── index.ts                  ← Lazy createDb() factory (dotenv-safe)
 │
 ├── scripts/
-│   ├── seed.ts                   ← Idempotent seed: 4 conflict types × 2 instances + ~70 clean bookings
+│   ├── seed.ts                   ← Clears ALL tables, then builds the demo data (~86 bookings)
+│   ├── record-demo-analyses.ts   ← Records real AI answers for the demo (costs about $0.25)
 │   └── reset-flags.ts            ← Truncates reconciliation_flags so the engine re-classifies on next load
 │
 ├── lib/
-│   ├── auth/                     ← requireUser() / requireWriter() sign-in checks for API routes + Vitest (18 fixtures)
+│   ├── auth/                     ← requireUser() / requireWriter() sign-in checks for API routes, isCronCall() for cron routes + Vitest
+│   ├── demo/                     ← Demo pass, demo data and recorded answers + Vitest
+│   ├── stay-calendar.ts          ← Layout of stays in the calendar + Vitest
+│   ├── turnovers.ts              ← Cleaning jobs from upcoming check-outs
 │   ├── reconciliation.ts         ← Pure classifyBookings() engine + runReconciliation() orchestrator
 │   ├── reconciliation.test.ts    ← Vitest — 8 fixtures for classifyBookings()
 │   ├── ai-agent.ts               ← Claude tool-calling agent: tools, system prompt, streamAnalysis(), resolveFlag()
@@ -322,12 +333,15 @@ stayops/
 │       ├── server.ts             ← createServerClient() wrapper — async cookie store, Server Components
 │       └── browser.ts            ← createBrowserClient() wrapper — Client Components + event handlers
 │
+├── e2e/                          ← Playwright tests + throwaway in-memory database
+├── playwright.config.ts          ← Browser tests: computer and phone sizes
+│
 ├── public/                       ← Static assets
 │   ├── banner-properties.png     ← AI-generated STR triptych (Gemini — beach/mountain/city)
-│   └── screenshots/              ← Phase 4 portfolio screenshots (1280×800, live Vercel)
+│   └── screenshots/              ← Screenshots (1280×800, demo data)
 │       ├── landing-hero.png      ← Landing page above-the-fold
 │       ├── dashboard.png         ← KPI dashboard (used in README)
-│       ├── reconciliation.png    ← Conflict flags + AI panel (used in README + hero card)
+│       ├── reconciliation.png    ← Booking conflicts + AI help (used in README)
 │       ├── bookings.png          ← Bookings list
 │       └── reports.png           ← Revenue reports
 │
@@ -335,11 +349,11 @@ stayops/
 │
 ├── .github/
 │   └── workflows/
-│       ├── ci.yml                ← GitHub Actions: lint + typecheck + unit tests on every push (Node 24)
+│       ├── ci.yml                ← GitHub Actions: lint, typecheck, unit tests and browser tests on every push (Node 24)
 │       └── supabase-keep-alive.yaml ← Scheduled ping every 4 hours so the free-tier Supabase project isn't paused
 │
 ├── .env.local.example            ← All required env vars documented with comments
-├── vercel.json                   ← Cron schedules: weekly-report (Mon 08:00 UTC) + turnovers (daily midnight) + keepalive (daily noon)
+├── vercel.json                   ← Cron schedules: weekly-report (Mon 08:00 UTC) + turnovers (daily midnight) + keepalive (daily noon) + refresh-demo (Mon 06:00 UTC)
 ├── drizzle.config.ts             ← Drizzle Kit config pointing to Supabase
 ├── next.config.ts                ← Next.js 16 configuration
 ├── components.json               ← shadcn/ui registry config
@@ -391,7 +405,7 @@ Open `.env.local` and fill in the required variables:
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Phase 1 (Sheets) | GCP Console → IAM → Service Accounts → JSON key |
 | `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` | Phase 3 (analytics) | us.posthog.com → Project Settings → Project API key |
 | `NEXT_PUBLIC_POSTHOG_HOST` | Phase 3 (analytics) | `https://us.i.posthog.com` (or eu.i for EU accounts) |
-| `TEST_USER_EMAIL` / `TEST_USER_PASSWORD` | Optional — E2E tests (v4.1.0) | A Supabase Auth user you create for testing (never a real account) |
+| `CRON_SECRET` | Cron routes | Any long random value; also set it in Vercel. Without it every cron route refuses to run |
 
 #### 4. Run database migrations
 
@@ -401,6 +415,8 @@ npm run db:migrate     # apply migrations to Supabase
 ```
 
 #### 5. Seed the demo dataset
+
+> ⚠️ This clears every table first, contact requests and reports too. Never run it against a database with real data.
 
 ```bash
 npm run seed
@@ -433,15 +449,13 @@ Planted conflicts (ID prefixes):
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). Choose **View demo** to look around without an account.
 
 ### ☁️ Option 2 — Live Demo (Vercel)
 
 The app is deployed and publicly accessible at:
 
 **[https://stayops-five.vercel.app](https://stayops-five.vercel.app)**
-
-> The live demo requires the Supabase database to be seeded. See "Known Limitations" for current demo status.
 
 ### 🔧 Available Scripts
 
@@ -451,7 +465,9 @@ The app is deployed and publicly accessible at:
 | `npm run build` | Production build |
 | `npm run lint` | ESLint across all TypeScript files |
 | `npx tsc --noEmit` | TypeScript typecheck (no output files) |
-| `npm test` | Run Vitest unit suite (45 tests — reconciliation, AI agent, weekly report, leads API, route sign-in checks) |
+| `npm test` | Run Vitest unit suite (69 tests) |
+| `npm run e2e` | Build the app and run the browser tests against a throwaway database |
+| `npm run record:demo` | Record real AI answers for the demo (needs an Anthropic key, costs about $0.25) |
 | `npm run seed` | Truncate all tables and repopulate with demo data |
 | `npm run reset:flags` | Clear `reconciliation_flags` so engine re-classifies on next `/reconciliation` load |
 | `npm run db:generate` | Generate SQL migration files from `db/schema.ts` |
@@ -462,24 +478,27 @@ The app is deployed and publicly accessible at:
 
 ## 🧪 Tests
 
-### Current Coverage — Phase 1 + Phase 2 + Phase 3
+### Current Coverage
 
 | Check | Tool | Runs on |
 |---|---|---|
 | Lint | ESLint (`eslint-config-next`) | Every push to `main` via CI |
 | Type check | TypeScript `tsc --noEmit` | Every push to `main` via CI |
-| Unit tests | Vitest — 6 test files, 45 tests | Every push to `main` via CI |
+| Unit tests | Vitest — 10 test files, 69 tests | Every push to `main` via CI |
+| Browser tests | Playwright — 10 tests (9 on a computer size, 1 on a phone size) | Every push to `main` via CI |
 
-CI runs on Node 24 with three parallel jobs (Lint & Typecheck + Unit Tests + Runner pin guard). All runs green on `main`.
+CI runs on Node 24 with four parallel jobs: Lint & Typecheck, Unit Tests, Browser Tests and Runner pin guard.
 
 ```bash
 # Run locally
 npm run lint
 npx tsc --noEmit
-npm test                   # vitest run — 45 unit tests
+npm test                   # vitest run — 69 unit tests
+npx playwright install chromium   # once, before the browser tests
+npm run e2e                # 10 browser tests
 ```
 
-**Unit test coverage** — 45 tests across 6 files:
+**Unit test coverage** — 69 tests across 10 files:
 
 Phase 1 — `classifyBookings()` pure function, 8 fixtures:
 - `double_book` detection for overlapping guests on the same property
@@ -507,26 +526,29 @@ Phase 3 — `lib/leads-api.test.ts`, 4 fixtures:
 - Invalid email → 400, no insert
 - Optional fields (propertyCount, channelsUsed, message) passed through correctly
 
-API security — `lib/auth/`, 18 fixtures:
+API security — `lib/auth/`:
 - Signed out → 401 on every AI and import route; read-only account → 403 on every route that writes
 - A refused request never reaches the database or the AI model
 - Every file under `app/api/` must contain a check, so a new unguarded route fails CI
 
-### Roadmap — Integration and E2E Tests
+Demo — `lib/demo/`:
+- The demo pass allows looking and never writing
+- The weekly refresh keeps contact requests and reports, and refuses a database with other homes
+- Recorded answers are labelled as recorded, and a missing recording is said plainly
 
-Sign-in checks on the API routes are unit-tested; fuller route integration tests and Playwright end-to-end tests are planned for v4.1.0.
+**Browser tests** — `e2e/full-flow.spec.ts`: visitor opens the demo, every page works and fits the screen, changes are refused, and the contact form saves a request.
 
 ---
 
 ## 📊 Results / Performance
 
-### Dashboard Screenshots (Phase 4 — captured at 1280×800 from live Vercel deploy)
+### Screenshots (1280×800, demo data)
 
-![StayOps landing page hero — dark gradient with reconciliation screenshot card](public/screenshots/landing-hero.png)
+![StayOps landing page with an example calendar](public/screenshots/landing-hero.png)
 
-![StayOps KPI dashboard — occupancy, ADR, gross revenue, upcoming turnovers](public/screenshots/dashboard.png)
+![StayOps dashboard with nights sold, price per night, revenue and the stay calendar](public/screenshots/dashboard.png)
 
-![StayOps reconciliation page — conflict flags with AI analysis panel open](public/screenshots/reconciliation.png)
+![StayOps booking conflicts page with the AI help panel](public/screenshots/reconciliation.png)
 
 > Full app screenshots (all pages) available in [`public/screenshots/`](./public/screenshots/)
 
@@ -581,6 +603,7 @@ Phase 2 shipped (v2.0.0). `ANTHROPIC_API_KEY` is configured in Vercel and the AI
 ## ⚠️ Known Limitations
 
 - **Auth is single-tenant** — Supabase Auth (email/password) is implemented and middleware-protected; all ops console pages and the AI and import API routes require sign-in. Self-signup, per-user Row-Level Security data isolation, and multi-tenant user management are post-MVP scope
+- **The demo shares the app's database** — demo visitors see what is in it, so no real guest data may be imported while the demo is open
 - **No direct channel APIs in this build** — Airbnb has no public API and Booking.com connectivity needs partner access. CSV and Google Sheets import is the realistic operator workflow, matching how operators actually export their booking data. Production option: live booking sync through Booking.com's Connectivity Partner programme or a channel-manager API
 - **Gap flag classification** — 1-night "orphan" windows between stays are detected but shown only as a footnote count (typically unsellable under a 2-night minimum). 2–3 night gaps are shown as revenue Opportunities with a `$` estimate. 4+ night gaps are treated as intentional vacancy and not flagged.
 
@@ -610,7 +633,7 @@ timeline
                : 14 GitHub repo topics ✅
         v1.2.0 : Conflicts vs Opportunities UI split ✅
                : Dollar-value opportunity estimates ✅
-               : Vitest unit-test suite (8 tests at ship; 45 today) ✅
+               : Vitest unit-test suite (8 tests at ship; 69 today) ✅
     section Phase 2 · AI Agent Layer
         v2.0.0 : Claude tool-calling reconciliation agent ✅
                : Weekly AI ops report → Slack ✅
@@ -621,11 +644,12 @@ timeline
                : Lead capture + UTM attribution ✅
     section Phase 4 · Portfolio Polish
         v4.0.0 : Multi-user authentication ✅
-               : Warm alabaster ops console theme ✅
                : 5-page screenshot suite (1280×800) ✅
-               : Hero card live screenshot ✅
                : RLS on all 7 Postgres tables ✅
         v4.0.1 : Next.js 16.4.3 security patch ✅
+        v4.1.0 : Demo without an account ✅
+               : Browser tests in CI ✅
+               : Recorded AI answers for the demo
 ```
 
 ### Version Checklist
@@ -639,8 +663,9 @@ timeline
 | `v1.2.0` | Conflicts/Opportunities UI split + dollar estimates + Vitest suite (8 tests at ship, CI) | ✅ [Released 2026-05-30](https://github.com/deepan-mehta-analytics/stayops/releases/tag/v1.2.0) |
 | `v2.0.0` | AI agent layer — Claude tool-calling + Slack reports + turnover cron | ✅ [Released 2026-05-31](https://github.com/deepan-mehta-analytics/stayops/releases/tag/v2.0.0) |
 | `v3.0.0` | Growth surface — landing page + PostHog funnel + lead capture | ✅ [Released 2026-05-31](https://github.com/deepan-mehta-analytics/stayops/releases/tag/v3.0.0) |
-| `v4.0.0` | Portfolio polish — auth, warm alabaster theme, 5 screenshots, RLS | ✅ [Released 2026-06-02](https://github.com/deepan-mehta-analytics/stayops/releases/tag/v4.0.0) |
+| `v4.0.0` | Portfolio polish — auth, 5 screenshots, RLS | ✅ [Released 2026-06-02](https://github.com/deepan-mehta-analytics/stayops/releases/tag/v4.0.0) |
 | `v4.0.1` | Security patch — Next.js 16.4.3 (critical RCE advisories), transitive dependency fixes | ✅ [Released 2026-10-25](https://github.com/deepan-mehta-analytics/stayops/releases/tag/v4.0.1) |
+| `v4.1.0` | Demo without an account, browser tests, recorded AI answers | 🔄 In progress |
 
 ---
 

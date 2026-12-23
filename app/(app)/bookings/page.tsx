@@ -2,6 +2,7 @@
 export const dynamic = "force-dynamic";               // always render fresh — new bookings added via import
 import { createDb } from "@/db/index";                // DB factory
 import { channelLook } from "@/components/console/channels"; // channel names
+import { readableDates } from "@/lib/stay-calendar"; // dates in words
 import * as schema from "@/db/schema";                // table definitions
 import { eq, ne, desc } from "drizzle-orm";           // query helpers
 import { ImportForm } from "./import-form";            // client-side import form
@@ -46,8 +47,8 @@ async function BookingsTable() {
             <tr key={b.id}>
               <td className="px-4 py-3 font-medium">{b.propertyName}</td>
               <td className="px-4 py-3">{b.guestName}</td>
-              <td className="px-4 py-3">{b.checkIn}</td>
-              <td className="px-4 py-3">{b.checkOut}</td>
+              <td className="px-4 py-3">{readableDates(b.checkIn)}</td>
+              <td className="px-4 py-3">{readableDates(b.checkOut)}</td>
               <td className="px-4 py-3 quiet">{channelLook(b.channelName).label}</td>
               <td className="px-4 py-3 text-right">${Number(b.gross ?? 0).toLocaleString()}</td>
             </tr>

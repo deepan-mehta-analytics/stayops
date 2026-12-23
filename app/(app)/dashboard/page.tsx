@@ -11,6 +11,7 @@ import {
 import { StatCard } from "@/components/console/stat-card"; // number cards
 import { StayCalendar } from "@/components/console/stay-calendar"; // the next 14 nights
 import { channelLook } from "@/components/console/channels"; // channel names
+import { readableDates } from "@/lib/stay-calendar"; // dates in words
 import Link from "next/link";                         // client-side navigation
 
 // ── Server component — fetches all dashboard data ─────────
@@ -108,7 +109,7 @@ export default async function DashboardPage() {
                   <tr key={t.id}>
                     <td className="px-4 py-3 font-medium">{t.propertyName}</td>
                     <td className="px-4 py-3">{t.guestName}</td>
-                    <td className="px-4 py-3">{t.checkOut}</td>
+                    <td className="px-4 py-3">{readableDates(t.checkOut)}</td>
                     <td className="px-4 py-3 quiet">{channelLook(t.channelName).label}</td>
                   </tr>
                 ))}

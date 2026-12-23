@@ -1,6 +1,6 @@
 // ── Drawing: who stays where in the next 14 nights ────────
 // Answers at a glance: which nights are free, and which are sold twice?
-import { addDays, layOutStays, type Stay } from "@/lib/stay-calendar";   // positions
+import { readableDates, addDays, layOutStays, type Stay } from "@/lib/stay-calendar";   // positions
 import { channelLook } from "./channels";                                // colours
 
 const NIGHTS = 14;                                                       // two weeks
@@ -67,7 +67,7 @@ export function StayCalendar({ homes, stays, today }: { homes: string[]; stays: 
               {row.stays.map((stay) => (
                 <span
                   key={stay.id}
-                  title={`${stay.guestName}, ${stay.checkIn} to ${stay.checkOut}, ${channelLook(stay.channelName).label}`}
+                  title={`${stay.guestName}, ${readableDates(`${stay.checkIn}→${stay.checkOut}`)}, ${channelLook(stay.channelName).label}`}
                   className="absolute flex items-center truncate rounded-md px-2 text-xs font-semibold text-[#050d16]"
                   style={{
                     left: `calc(${percent(stay.from)} + 2px)`,
