@@ -1,5 +1,5 @@
 // ── Drawing: who stays where in the next 14 nights ────────
-// Answers at a glance: which nights are free, and which are sold twice?
+// Answers at a glance: which nights are free, and which are booked twice?
 import { readableDates, addDays, layOutStays, type Stay } from "@/lib/stay-calendar";   // positions
 import { channelLook } from "./channels";                                // colours
 
@@ -26,7 +26,7 @@ export function StayCalendar({ homes, stays, today }: { homes: string[]; stays: 
               <span className="h-3 w-5 rounded" style={{ background: channel.colour }} />{channel.label}
             </li>
           ))}
-          <li className="flex items-center gap-2"><span className="h-3 w-5 rounded border-2 border-[#ffe6c4]" />Same night sold twice</li>
+          <li className="flex items-center gap-2"><span className="h-3 w-5 rounded border-2 border-[#ffe6c4]" />Same night booked twice</li>
         </ul>
 
         {/* dates */}
@@ -47,7 +47,7 @@ export function StayCalendar({ homes, stays, today }: { homes: string[]; stays: 
             <div className="pr-3">
               <p className="text-sm font-semibold">{row.name}</p>
               <p className="quiet text-xs">{row.freeNights} of {NIGHTS} nights free</p>
-              {row.clashNights.length > 0 && <p className="text-xs font-semibold text-[#ffe6c4]">{row.clashNights.length} night{row.clashNights.length === 1 ? "" : "s"} sold twice</p>}
+              {row.clashNights.length > 0 && <p className="text-xs font-semibold text-[#ffe6c4]">{row.clashNights.length} night{row.clashNights.length === 1 ? "" : "s"} booked twice</p>}
             </div>
             <div
               className="relative"

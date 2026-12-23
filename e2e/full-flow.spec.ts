@@ -31,12 +31,12 @@ test("signed-out visitors are sent to sign-in", async ({ page }) => {
   await expect(page).toHaveURL(/\/login/);                               // sent away
 });
 
-test("demo dashboard has current numbers and nights sold twice", async ({ page }) => {
+test("demo dashboard has current numbers and nights booked twice", async ({ page }) => {
   await openDemo(page);
   await expect(page.getByText("This is a demo. You can look at everything, but you can't change anything.")).toBeVisible(); // notice
   await expect(page.locator(".panel", { hasText: "Nights sold" })).toContainText(/[1-9]\d*%/); // never 0%
   await expect(page.locator(".panel", { hasText: "Revenue" }).first()).toContainText(/\$[1-9]/); // never $0
-  await expect(page.getByRole("group", { name: "Calendar of the next 14 nights" })).toContainText(/nights? sold twice/); // the planted conflict
+  await expect(page.getByRole("group", { name: "Calendar of the next 14 nights" })).toContainText(/nights? booked twice/); // the planted conflict
 });
 
 test("demo visitors get a clear message or a labelled recording, never a live answer", async ({ page }) => {

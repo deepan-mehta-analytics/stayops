@@ -6,9 +6,7 @@ import { addDays } from "@/lib/stay-calendar";          // date arithmetic
 
 // ── Rolling-window date helpers ────────────────────────────
 function windowStart(): string {                       // 30 days ago as YYYY-MM-DD
-  const d = new Date();
-  d.setDate(d.getDate() - 30);
-  return d.toISOString().split("T")[0];
+  return addDays(todayStr(), -30);
 }
 
 function todayStr(): string {                          // today as YYYY-MM-DD
@@ -16,9 +14,7 @@ function todayStr(): string {                          // today as YYYY-MM-DD
 }
 
 function in7Days(): string {                           // 7 days from now as YYYY-MM-DD
-  const d = new Date();
-  d.setDate(d.getDate() + 7);
-  return d.toISOString().split("T")[0];
+  return addDays(todayStr(), 7);
 }
 
 // ── KPI metrics: occupancy %, ADR, revenue (rolling 30 days) ──
@@ -42,6 +38,17 @@ export async function getKpiMetrics(db: Db) {
       )
     );
 
+  // Each night of each home counts once, also when two guests booked it
+  const stays = await db
+    .select({ propertyId: schema.bookings.propertyId, checkIn: schema.bookings.checkIn, checkOut: schema.bookings.checkOut })
+    .from(schema.bookings)
+    .where(and(ne(schema.bookings.status, "cancelled"), gt(schema.bookings.checkOut, start), lt(schema.bookings.checkIn, today))); // touches the last 30 days
+  const soldNights = new Set<string>();                // home + date
+  for (const stay of stays) {
+    const last = stay.checkOut < today ? stay.checkOut : today; // stop at check-out or today
+    for (let night = stay.checkIn > start ? stay.checkIn : start; night < last; night = addDays(night, 1)) soldNights.add(`${stay.propertyId} ${night}`);
+  }
+
   const properties = await db
     .select({ id: schema.properties.id })
     .from(schema.properties);
@@ -61,7 +68,7 @@ export async function getKpiMetrics(db: Db) {
 
   const availableNights = 30 * propertyCount;          // max occupied nights if 100% full
   const occupancy = availableNights > 0
-    ? Math.round((totalNights / availableNights) * 100)
+    ? Math.round((soldNights.size / availableNights) * 100)
     : 0;
 
   const adr = totalNights > 0
@@ -169,6 +176,21 @@ export async function getOpenConflictCount(db: Db): Promise<number> {
       )
     );
   return rows.length;                                 // number of open conflicts (not opportunities)
+}
+
+// ── Empty nights between guests that can still be sold ─────
+export async function getEmptyNightsAhead(db: Db) {
+  const [flags, arrivals] = await Promise.all([
+    db.select().from(schema.reconciliationFlags)
+      .where(and(eq(schema.reconciliationFlags.status, "open"), inArray(schema.reconciliationFlags.type, ["gap", "orphan_night"]))), // all empty nights found
+    db.select({ id: schema.bookings.id }).from(schema.bookings).where(gt(schema.bookings.checkIn, todayStr())), // guests still to arrive
+  ]);
+  const toArrive = new Set(arrivals.map((booking) => booking.id)); // for a quick look-up
+  const ahead = flags.filter((flag) => toArrive.has(flag.bookingIds[1])); // the second guest ends the empty nights
+  return {
+    gaps: ahead.filter((flag) => flag.type === "gap"),                   // 2 or 3 nights
+    singleNights: ahead.filter((flag) => flag.type === "orphan_night").length, // 1 night
+  };
 }
 
 // ── Homes and stays for the calendar drawing ───────────────

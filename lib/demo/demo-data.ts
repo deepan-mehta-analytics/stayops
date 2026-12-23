@@ -1,7 +1,7 @@
 // ── Demo data — rebuilt around today's date ───────────────
 // Used by the weekly refresh and by `npm run seed`. It never touches `leads` or `reports`.
 import { createHash } from "crypto";                 // SHA-256 for source_row_hash
-import { notInArray } from "drizzle-orm";            // "any property that isn't ours?"
+import { notInArray, sql } from "drizzle-orm";       // "any property that isn't ours?", plain SQL
 import type { Db } from "@/db/index";                // DB type
 import * as schema from "@/db/schema";               // table definitions
 import { runReconciliation } from "@/lib/reconciliation"; // finds the conflicts
@@ -94,6 +94,13 @@ export async function rebuildDemoData(db: Db): Promise<DemoCounts> {
     const others = await tx.select({ name: schema.properties.name }).from(schema.properties)
       .where(notInArray(schema.properties.name, DEMO_PROPERTIES.map((home) => home.name))); // homes we did not make
     if (others.length > 0) throw new Error(`refusing to refresh: ${others.length} non-demo properties found`); // leave everything as it is
+
+    // ── Safety stop: imported bookings are never deleted ──
+    await tx.execute(sql`lock table ${schema.bookings} in exclusive mode`); // no import can slip in between this check and the delete; reading still works
+    const stored = await tx.select().from(schema.bookings);               // everything there now
+    const imported = stored.filter((b) => !["", b.channelName].some((suffix) => // rows we made carry one of these two fingerprints
+      b.sourceRowHash === rowHash(b.guestName, b.propertyId, b.checkIn, b.checkOut, b.channelName ?? "", suffix ?? "")));
+    if (imported.length > 0) throw new Error(`refusing to refresh: ${imported.length} imported bookings found`); // leave everything as it is
 
     // ── Every date is counted from today (UTC, the same clock as the server) ──
     const TODAY = new Date(new Date().toISOString().slice(0, 10));        // midnight today

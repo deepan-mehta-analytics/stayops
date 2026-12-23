@@ -1,5 +1,5 @@
 // ── Record one real analysis for each conflict type ───────
-// Costs about $0.25: four live runs. Reads a throwaway database, never the live one.
+// Costs less than $0.25: three live runs. Reads a throwaway database, never the live one.
 import { writeFileSync } from "node:fs";                                 // save the recording
 import { config } from "dotenv";                                         // env file loader
 import { eq } from "drizzle-orm";                                        // query helper
@@ -14,7 +14,7 @@ async function main() {
   const { db } = await openThrowawayDatabase();                          // empty tables
   await rebuildDemoData(db);                                             // demo homes and conflicts
   const byType: Record<string, StreamEvent[]> = {};                      // the recordings
-  for (const type of ["duplicate", "double_book", "gap", "price_mismatch"]) { // the four types
+  for (const type of ["duplicate", "double_book", "price_mismatch"]) { // the types with an Ask AI button
     const [flag] = await db.select().from(schema.reconciliationFlags).where(eq(schema.reconciliationFlags.type, type)).limit(1); // one conflict
     const events: StreamEvent[] = [];                                    // this run
     let buffer = "";                                                     // unfinished line
@@ -28,7 +28,7 @@ async function main() {
     byType[type] = events;                                               // keep it
     console.log(type, events.length, "events");                          // counts only
   }
-  writeFileSync("lib/demo/recorded-analyses.json", JSON.stringify({ byType, exact: {} }, null, 2) + "\n"); // save all four together
+  writeFileSync("lib/demo/recorded-analyses.json", JSON.stringify({ byType, exact: {} }, null, 2) + "\n"); // save all together
 }
 
 main().then(() => process.exit(0)).catch((error: Error) => {             // finished, or failed

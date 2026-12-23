@@ -1,10 +1,12 @@
 // ── Tests: weekly demo refresh, on a real throwaway database ─
 import { describe, it, expect, beforeAll, vi, afterEach } from "vitest"; // test primitives
+import { eq } from "drizzle-orm";                                        // query helper
 import type { Db } from "@/db/index";                                    // DB type
 import * as schema from "@/db/schema";                                   // table definitions
 import { openThrowawayDatabase } from "@/e2e/throwaway-database";        // in-memory Postgres
 import { rebuildDemoData, type DemoCounts } from "@/lib/demo/demo-data"; // code under test
 import { getKpiMetrics, getUpcomingTurnovers } from "@/lib/dashboard-queries"; // what visitors see
+import { processImportRows } from "@/lib/import-pipeline";               // a real import
 import { isCronCall } from "@/lib/auth/is-cron-call";                    // scheduler check
 
 let db: Db;                                                              // throwaway database
@@ -41,6 +43,16 @@ describe("rebuildDemoData", () => {
     expect(await db.$count(schema.bookings)).toBe(first.bookings);       // nothing left over
     expect((await db.select().from(schema.leads)).map((lead) => lead.contact)).toEqual(["visitor@example.invalid"]); // enquiry kept
     expect((await db.select().from(schema.reports)).map((report) => report.period)).toEqual(["2026-W51"]); // report kept
+  });
+
+  it("refuses, and changes nothing, when someone imported a booking into a demo home", async () => {
+    const [home] = await db.select().from(schema.properties).limit(1);   // a demo home
+    const result = await processImportRows([{ property_name: home.name, channel: "airbnb", guest_name: "Real Guest", check_in: "2027-06-01", check_out: "2027-06-04" }], db); // a real import
+    expect(result.inserted).toBe(1);                                     // saved
+    await expect(rebuildDemoData(db)).rejects.toThrow("imported bookings"); // stop
+    expect((await db.select().from(schema.bookings)).some((booking) => booking.guestName === "Real Guest")).toBe(true); // guest still there
+    await db.delete(schema.reconciliationFlags);                         // tidy up for the next test
+    await db.delete(schema.bookings).where(eq(schema.bookings.guestName, "Real Guest")); // remove the import
   });
 
   it("refuses, and changes nothing, when a real home is in the database", async () => {

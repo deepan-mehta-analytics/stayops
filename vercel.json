@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/cron/refresh-demo",
-      "schedule": "0 6 * * 1"
+      "schedule": "0 10 * * 1"
     },
     {
       "path": "/api/cron/weekly-report",

@@ -62,7 +62,7 @@ export default function ReconciliationClient({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StatCard edge={openConflicts > 0 ? "pink" : "green"} label="Booking conflicts" value={String(openConflicts)} note={openConflicts > 0 ? "to solve" : "nothing to solve"} />
           <StatCard edge="green" label="Value of empty nights" value={`$${recoverable.toLocaleString("en-US")}`} note={`at the normal price, in ${opportunities.length} ${opportunities.length === 1 ? "gap" : "gaps"} of 2 or 3 nights`} />
-          <StatCard edge="blue" label="Single empty nights" value={String(orphanCount)} note="often too short to sell" />
+          <StatCard edge="blue" label="Single empty nights" value={String(orphanCount)} note="still ahead, often too short to sell" />
         </div>
 
         {/* ── Conflicts section ────────────────────── */}
@@ -144,7 +144,7 @@ export default function ReconciliationClient({
             Empty nights you can still sell
           </h2>
           {opportunities.length === 0 ? (
-            <p className="text-sm quiet">No gaps of 2 or 3 nights between guests right now.</p>
+            <p className="text-sm quiet">No gaps of 2 or 3 nights ahead.</p>
           ) : (
             <div className="panel panel-table">
               <table className="w-full text-sm">

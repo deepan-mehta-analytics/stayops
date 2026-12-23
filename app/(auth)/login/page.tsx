@@ -5,6 +5,7 @@
 import Image             from "next/image";                       // Next.js optimised image component
 import Link              from "next/link";                        // client-side navigation
 import { LoginForm }     from "@/components/auth/login-form";    // sign-in + forgot-password form
+import { safeNext } from "@/lib/auth/safe-next";                         // only our own pages
 import { ViewDemoButton } from "@/components/demo/view-demo-button"; // look around without an account
 
 // ── Property type labels — matches marketing PropertyBanner ──────────────────
@@ -42,7 +43,7 @@ export default async function LoginPage({
         <div className="absolute inset-x-0 top-0 h-24
                         bg-gradient-to-b from-slate-950/70 to-transparent pointer-events-none" />
 
-        {/* Bottom gradient — fades banner into the grey-blue room below */}
+        {/* Bottom gradient */}
         <div className="absolute inset-x-0 bottom-0 h-28
                         bg-gradient-to-t from-[#c3cdd5] to-transparent pointer-events-none" />
 
@@ -83,7 +84,7 @@ export default async function LoginPage({
         <div className="w-full max-w-sm">
 
           {/* Sign-in / forgot-password form — heading lives inside the card */}
-          <LoginForm next={next ?? "/dashboard"} />
+          <LoginForm next={safeNext(next)} />
 
           {/* No account? Look around in the read-only demo */}
           <div className="mt-6 flex items-center justify-center gap-2 text-sm text-[#33465b]">

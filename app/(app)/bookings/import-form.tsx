@@ -153,6 +153,14 @@ export function ImportForm({ readOnly = false }: { readOnly?: boolean }) {
         {/* Why it is switched off */}
         {readOnly && <p className="mt-4 text-sm quiet">You can&apos;t add bookings in the demo.</p>}
 
+        {/* one database: visitors of the demo see the same list */}
+        {!readOnly && (
+          <ul className="mt-5 list-disc space-y-1 pl-5 text-sm leading-relaxed">
+            <li>Visitors of the public demo can see every booking in this list. Don&apos;t add real guests.</li>
+            <li>After you add bookings, the demo stops renewing its dates every Monday.</li>
+          </ul>
+        )}
+
         {/* Error feedback */}
         {error && (
           <div className="mt-4 p-3 rounded bg-red-50 border border-red-200 text-sm text-red-700">

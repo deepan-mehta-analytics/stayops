@@ -13,10 +13,10 @@ const poppins = Poppins({
 // ── Marketing page metadata ───────────────────────────────
 export const metadata: Metadata = {
   title:       "StayOps: find double bookings before your guests do",  // OG + browser tab
-  description: "Your bookings from Airbnb, Booking.com and direct guests in one list. See which nights were sold twice and which are still empty.",
+  description: "Your bookings from Airbnb, Booking.com and direct guests in one list. See which nights were booked twice and which are still empty.",
   openGraph: {
     title:       "StayOps: find double bookings before your guests do",
-    description: "See which nights were sold twice and which are still empty.",
+    description: "See which nights were booked twice and which are still empty.",
     url:         "https://stayops-five.vercel.app",
     type:        "website",
     siteName:    "StayOps",

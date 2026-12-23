@@ -9,7 +9,7 @@ const ALSO = [
   "Nights sold, average price per night and revenue for the last 30 days",
   "Guests leaving in the next 7 days, so you can plan the cleaning",
   "Revenue for each home and each booking site",
-  "A summary written by AI every Monday, sent to Slack if you use it",
+  "A summary of the week every Monday, sent to Slack if you use it",
 ];
 
 export function HowItWorks() {

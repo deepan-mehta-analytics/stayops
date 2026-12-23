@@ -39,7 +39,7 @@ export default async function DashboardPage() {
       {/* KPI stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard edge="blue" label="Nights sold" value={`${kpi.occupancy}%`} note="of all nights, last 30 days" />
-        <StatCard edge="violet" label="Average price per night" value={`$${kpi.adr.toLocaleString("en-US")}`} note="paid by guests, last 30 days" />
+        <StatCard edge="violet" label="Average price per night" value={`$${kpi.adr.toLocaleString("en-US")}`} note="for arrivals in the last 30 days" />
         <StatCard edge="green" label="Revenue" value={`$${kpi.revenue.toLocaleString("en-US")}`} note={`from ${kpi.bookingCount} arrivals in the last 30 days`} />
         <Link href="/reconciliation" className="block rounded-2xl">
           <StatCard
@@ -59,7 +59,7 @@ export default async function DashboardPage() {
 
       {/* Revenue by property table */}
       <div>
-        <h2 className="text-lg font-semibold mb-3">Revenue for each home, last 30 days</h2>
+        <h2 className="text-lg font-semibold mb-3">Revenue for each home, arrivals in the last 30 days</h2>
         {byProperty.length === 0 ? (
           <p className="text-sm quiet">No guests arrived in the last 30 days.</p>
         ) : (

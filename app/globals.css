@@ -51,15 +51,15 @@
 /* ── Base colours ── */
 :root {
   --background: oklch(0.963 0.006 75);               /* page */
-  --foreground: oklch(0.146 0.004 265);              /* ≈ #212529 — deep charcoal, softer than pure black */
-  --card: oklch(1 0 0);                              /* pure white cards pop off #f8fafc bg */
+  --foreground: oklch(0.146 0.004 265);
+  --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.85 0.185 162);                  /* #00e5a0 mint — matches nav accent and landing page */
-  --primary-foreground: oklch(0.13 0.04 240);        /* dark navy text on mint buttons — high contrast */
-  --secondary: oklch(0.967 0.001 286.375);           /* light lavender-grey */
-  --secondary-foreground: oklch(0.21 0.006 285.885); /* dark lavender-grey */
+  --primary: oklch(0.85 0.185 162);
+  --primary-foreground: oklch(0.13 0.04 240);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
   --accent: oklch(0.97 0 0);
@@ -91,9 +91,9 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.448 0.119 151.328);             /* muted green in dark mode */
+  --primary: oklch(0.448 0.119 151.328);
   --primary-foreground: oklch(0.982 0.018 155.826);
-  --secondary: oklch(0.274 0.006 286.033);           /* dark lavender */
+  --secondary: oklch(0.274 0.006 286.033);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
   --muted-foreground: oklch(0.708 0 0);

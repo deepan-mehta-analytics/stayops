@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";                                  // alwa
 import { createDb } from "@/db/index";                                   // DB factory
 import * as schema from "@/db/schema";                                   // table definitions
 import { desc } from "drizzle-orm";                                      // newest-first ordering
+import { getEmptyNightsAhead } from "@/lib/dashboard-queries";           // what can still be sold
 import { runReconciliation } from "@/lib/reconciliation";                // auto-trigger engine
 import ReconciliationClient, { type FlagRow } from "@/components/reconciliation-client"; // client wrapper
 import { getRequestUser, isDemoUser } from "@/lib/auth/require-user";    // who is looking?
@@ -21,7 +22,7 @@ export default async function ReconciliationPage() {
   const db = createDb();                                                  // server-side DB connection
 
   const existingCount = await db.$count(schema.reconciliationFlags);     // count existing flags
-  if (existingCount === 0) {
+  if (existingCount === 0 && !demo) {                                     // demo visitors never write
     await runReconciliation(db);                                          // auto-populate on first load
   }
 
@@ -47,12 +48,11 @@ export default async function ReconciliationPage() {
     .sort((a, b) => (CONFLICT_ORDER[a.type] ?? 9) - (CONFLICT_ORDER[b.type] ?? 9)) // severity order
     .map(serialise);                                                      // serialise for client boundary
 
-  const opportunities = flags.filter((f) => f.type === "gap").map(serialise); // gap flags serialised
-  const orphanCount   = flags.filter((f) => f.type === "orphan_night").length; // 1-night count
+  const { gaps, singleNights } = await getEmptyNightsAhead(db);           // nights that are not over yet
+  const opportunities = gaps.map(serialise);                              // gap flags serialised
 
   const openConflicts = conflicts.filter((f) => f.status === "open").length;   // open conflict count
   const recoverable   = opportunities
-    .filter((f) => f.status === "open")
     .reduce((sum, f) => sum + Number(f.estimatedValue ?? 0), 0);         // sum opportunity values
 
   return (
@@ -62,7 +62,7 @@ export default async function ReconciliationPage() {
       <ReconciliationClient
         conflicts={conflicts}
         opportunities={opportunities}
-        orphanCount={orphanCount}
+        orphanCount={singleNights}
         openConflicts={openConflicts}
         recoverable={recoverable}
         readOnly={demo}

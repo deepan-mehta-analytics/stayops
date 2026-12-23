@@ -69,6 +69,25 @@ export async function processImportRows(
       continue;
     }
 
+    // Dates and prices must make sense before anything is written
+    const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().startsWith(day); // a real day: 31 February would turn into 3 March
+    if (!isDay(row.check_in) || !isDay(row.check_out)) {
+      errors.push(`Row ${rowNum}: write both dates like 2027-01-31`);
+      continue;
+    }
+    const nights = Math.round((Date.parse(row.check_out) - Date.parse(row.check_in)) / 86_400_000); // length of the stay
+    if (nights < 1) {
+      errors.push(`Row ${rowNum}: check_out must be after check_in`);
+      continue;
+    }
+    const amount = (value: string | number | undefined, empty: number) => String(value ?? "").trim() === "" ? empty : Number(value); // empty cell: use the normal amount
+    const gross = amount(row.gross, Number(prop.baseRate) * nights); // default to normal price × nights
+    const fees  = amount(row.fees, gross * 0.03);      // default to 3% platform fee
+    if (![gross, fees].every((value) => Number.isFinite(value) && value >= 0)) {
+      errors.push(`Row ${rowNum}: write the price and the fees as plain numbers, like 1200.50`);
+      continue;
+    }
+
     // Resolve channel — create if it doesn't exist for this property
     let channel = allChannels.find(
       (c) => c.propertyId === prop.id && c.name.toLowerCase() === row.channel.toLowerCase()
@@ -82,14 +101,8 @@ export async function processImportRows(
       allChannels.push(newChan);                       // update in-memory cache to avoid duplicate inserts
     }
 
-    // Compute derived numeric fields
-    const nights      = Math.round(
-      (new Date(row.check_out).getTime() - new Date(row.check_in).getTime()) / 86_400_000
-    );
-    const base        = Number(prop.baseRate);
-    const gross       = row.gross ? Number(row.gross) : base * nights;  // default to base × nights
-    const fees        = row.fees  ? Number(row.fees)  : gross * 0.03;   // default to 3% platform fee
-    const nightlyRate = nights > 0 ? gross / nights   : base;
+    // Price of one night
+    const nightlyRate = gross / nights;                // price of one night
 
     // Build deterministic source_row_hash from identifying fields
     const hash = makeHash(row.guest_name, prop.id, row.check_in, row.check_out, channel.name);
@@ -121,7 +134,7 @@ export async function processImportRows(
       }
     } catch (err) {
       console.error(`[import] row ${rowNum}:`, err);   // full reason for the log only
-      errors.push(`Row ${rowNum}: not saved. Check the dates (like 2027-01-31) and the prices`);
+      errors.push(`Row ${rowNum}: could not be saved. Please try again`);
     }
   }
 

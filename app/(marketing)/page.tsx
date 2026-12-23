@@ -34,7 +34,7 @@ export default async function LandingPage({
               </h1>
               <div className="flex flex-col gap-5">
                 <p className="quiet text-lg leading-relaxed">
-                  StayOps puts your bookings from Airbnb, Booking.com and direct guests in one list. You see which nights were sold twice, and which are still empty.
+                  StayOps puts your bookings from Airbnb, Booking.com and direct guests in one list. You see which nights were booked twice, and which are still empty.
                 </p>
                 <div className="flex flex-wrap gap-3">
                   <ViewDemoButton className="rounded-full bg-[#00e5a0] px-6 py-3 font-semibold text-[#0f172a] transition-colors hover:bg-[#5ff0c0]" />
