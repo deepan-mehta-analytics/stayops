@@ -27,7 +27,6 @@ export default defineConfig({
         DATABASE_URL: `postgres://postgres:postgres@127.0.0.1:${DATABASE_PORT}/postgres`, // test database only
         NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:9",                  // nobody can sign in
         NEXT_PUBLIC_SUPABASE_ANON_KEY: "test-only",                      // made up
-        NEXT_PUBLIC_ENABLE_AI_AGENT: "true",                             // show the Analyze button
         NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: "",                           // no visitor statistics
         ANTHROPIC_API_KEY: "",                                           // no paid calls
         CRON_SECRET: "",                                                 // no scheduled jobs

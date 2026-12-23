@@ -174,14 +174,12 @@ export default function ConflictSlideOver({ flag, plan, solved, onClose, onSolve
           <div className="rounded-lg border border-[#96c8eb]/40 bg-[#0a1826] p-3 text-sm leading-relaxed">
             {readableDates(flag.reason ?? "No details were saved for this conflict.")}          {/* show existing reason */}
           </div>
-          {process.env.NEXT_PUBLIC_ENABLE_AI_AGENT === "true" && (      /* feature flag gate */
-            <button
-              onClick={handleAnalyze}                                    // trigger stream
-              className="w-full rounded-full bg-[#a98bff] py-2.5 text-sm font-semibold text-[#0c1c2c] hover:bg-[#c3adff] cursor-pointer transition-colors"
-            >
-              Ask AI now
-            </button>
-          )}
+          <button
+            onClick={handleAnalyze}                                    // trigger stream
+            className="w-full rounded-full bg-[#a98bff] py-2.5 text-sm font-semibold text-[#0c1c2c] hover:bg-[#c3adff] cursor-pointer transition-colors"
+          >
+            Ask AI now
+          </button>
         </>
       )}
 
