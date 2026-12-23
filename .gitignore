@@ -62,3 +62,9 @@ next-env.d.ts
 # browser test output
 /test-results/
 /playwright-report/
+
+# key files of cloud services
+credentials*.json
+*service-account*.json
+*.key
+*.p12

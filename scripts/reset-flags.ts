@@ -1,5 +1,5 @@
 // ── Reset reconciliation flags ─────────────────────────────
-// Truncates reconciliation_flags so the engine re-classifies on next page load.
+// Deletes all conflicts and the register of solved conflicts, so the engine re-classifies on next page load.
 // Use after deploying the orphan_night/gap + estimatedValue reclassification.
 import { config } from "dotenv";                      // env file loader
 import { createDb } from "../db/index";               // lazy DB factory — reads DATABASE_URL at call time
@@ -9,8 +9,9 @@ config({ path: ".env.local" });                       // load DATABASE_URL befor
 const db = createDb();                                // open postgres connection now that env is set
 
 async function main() {
+  await db.delete(schema.conflictRegister);           // lines refer to the conflicts
   await db.delete(schema.reconciliationFlags);        // clear all flag rows
-  console.log("Cleared reconciliation_flags — reload /reconciliation to re-classify."); // confirm to operator
+  console.log("Cleared the conflicts and their register — reload /reconciliation to re-classify."); // confirm to operator
   process.exit(0);                                    // explicit exit — postgres keeps the event loop alive otherwise
 }
 

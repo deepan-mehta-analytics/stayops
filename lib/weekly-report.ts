@@ -42,7 +42,7 @@ export function formatWeeklyReport(data: ReportData): string {
     `🏆 *Top property*`,                                                 // section header
     topLine,                                                             // top property line
     ``,                                                                  // blank line
-    `View dashboard → https://stayops.vercel.app/reconciliation`,       // CTA link
+    `View dashboard → https://stayops-five.vercel.app/reconciliation`,       // CTA link
   ].join("\n");                                                          // join with newlines
 }
 
