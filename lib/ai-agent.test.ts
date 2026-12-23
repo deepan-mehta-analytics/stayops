@@ -1,13 +1,10 @@
 // ── Imports ───────────────────────────────────────────────
-import { vi, describe, it, expect } from "vitest";                       // test primitives
-import * as schema from "@/db/schema";                                   // table defs for mock assertions
+import { describe, it, expect } from "vitest";                       // test primitives
 import {
   RECONCILIATION_TOOLS,                                                  // tool schema array
   CHANNEL_PRIORITY,                                                      // channel priority constant
   RECONCILIATION_AGENT_SYSTEM_PROMPT,                                    // system prompt string
-  resolveFlag,                                                           // function under test
 } from "@/lib/ai-agent";
-import type { Db } from "@/db/index";                                    // DB type for mock casting
 
 // ── Tool schema tests ─────────────────────────────────────
 describe("RECONCILIATION_TOOLS", () => {
@@ -46,40 +43,5 @@ describe("RECONCILIATION_AGENT_SYSTEM_PROMPT", () => {
 
   it("references all channel priority values", () => {
     expect(RECONCILIATION_AGENT_SYSTEM_PROMPT).toContain("airbnb");     // prompt includes channel names
-  });
-});
-
-// ── resolveFlag tests ─────────────────────────────────────
-describe("resolveFlag", () => {
-  it("calls db.update with status resolved, resolution text, and audit fields", async () => {
-    const mockWhere  = vi.fn().mockResolvedValue(undefined);            // final chain call resolves
-    const mockSet    = vi.fn().mockReturnValue({ where: mockWhere });   // set() returns object with where()
-    const mockUpdate = vi.fn().mockReturnValue({ set: mockSet });       // update() returns object with set()
-    const mockDb     = { update: mockUpdate } as unknown as Db;         // cast mock to Db type
-
-    await resolveFlag(mockDb, "flag-123", "Cancel BCO-284");            // call with default acceptedBy
-
-    expect(mockUpdate).toHaveBeenCalledWith(schema.reconciliationFlags); // updates the correct table
-    expect(mockSet).toHaveBeenCalledWith(
-      expect.objectContaining({
-        status:     "resolved",       // status must be set to resolved
-        resolution: "Cancel BCO-284", // resolution text must be stored
-        acceptedBy: "operator",       // default acceptedBy when not provided
-      })
-    );
-    expect(mockWhere).toHaveBeenCalled();                               // where clause applied
-  });
-
-  it("uses the provided acceptedBy value when given", async () => {
-    const mockWhere  = vi.fn().mockResolvedValue(undefined);            // chain terminus
-    const mockSet    = vi.fn().mockReturnValue({ where: mockWhere });   // set() chain
-    const mockUpdate = vi.fn().mockReturnValue({ set: mockSet });       // update() chain
-    const mockDb     = { update: mockUpdate } as unknown as Db;         // cast to Db
-
-    await resolveFlag(mockDb, "flag-456", "Keep Airbnb booking", "user-789"); // custom acceptedBy
-
-    expect(mockSet).toHaveBeenCalledWith(
-      expect.objectContaining({ acceptedBy: "user-789" })              // custom value is used
-    );
   });
 });

@@ -8,6 +8,7 @@ import { desc } from "drizzle-orm";                                      // newe
 import { getEmptyNightsAhead } from "@/lib/dashboard-queries";           // what can still be sold
 import { runReconciliation } from "@/lib/reconciliation";                // auto-trigger engine
 import ReconciliationClient, { type FlagRow } from "@/components/reconciliation-client"; // client wrapper
+import { getConflictBookings, getRegister } from "@/lib/conflict-register"; // bookings and lines
 import { getRequestUser, isDemoUser } from "@/lib/auth/require-user";    // who is looking?
 
 // ── Severity ordering for the Conflicts section ────────────
@@ -45,13 +46,14 @@ export default async function ReconciliationPage() {
 
   const conflicts = flags
     .filter((f) => f.type === "duplicate" || f.type === "double_book" || f.type === "price_mismatch")
+    .filter((f) => f.status !== "ignored")                                // gone with a cancelled booking
     .sort((a, b) => (CONFLICT_ORDER[a.type] ?? 9) - (CONFLICT_ORDER[b.type] ?? 9)) // severity order
     .map(serialise);                                                      // serialise for client boundary
 
   const { gaps, singleNights } = await getEmptyNightsAhead(db);           // nights that are not over yet
   const opportunities = gaps.map(serialise);                              // gap flags serialised
 
-  const openConflicts = conflicts.filter((f) => f.status === "open").length;   // open conflict count
+  const [bookings, register] = await Promise.all([getConflictBookings(db, conflicts.flatMap((f) => f.bookingIds)), getRegister(db)]); // for the choices, and what was done
   const recoverable   = opportunities
     .reduce((sum, f) => sum + Number(f.estimatedValue ?? 0), 0);         // sum opportunity values
 
@@ -63,7 +65,8 @@ export default async function ReconciliationPage() {
         conflicts={conflicts}
         opportunities={opportunities}
         orphanCount={singleNights}
-        openConflicts={openConflicts}
+        bookings={bookings}
+        register={register}
         recoverable={recoverable}
         readOnly={demo}
       />

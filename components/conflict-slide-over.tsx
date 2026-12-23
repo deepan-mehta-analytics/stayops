@@ -5,7 +5,10 @@ import { useState } from "react";                                        // loca
 import type { StreamEvent } from "@/lib/ai-agent";                       // events sent by /api/ai/analyze (type only)
 import { CONFLICT_NAMES } from "@/components/console/conflict-types";     // names people see
 import { readableDates } from "@/lib/stay-calendar";                     // dates in words
-import { Sparkles } from "lucide-react";                                 // empty-state icon
+import { Check, Sparkles, Undo2 } from "lucide-react";                   // signs
+import { ConflictDecision } from "@/components/conflict-decision";       // ask, decide, cancel
+import type { Plan } from "@/lib/conflict-plan";                         // possible choices
+import type { Decision, RegisterEntry } from "@/lib/conflict-register";  // decision and line
 
 // ── Types ─────────────────────────────────────────────────
 type PanelState = "idle" | "streaming" | "proposal" | "finished";       // finished = ended without a proposal
@@ -17,9 +20,12 @@ export interface ConflictSlideOverProps {
     reason: string | null;                                               // rule-based reason text
     bookingIds: string[];                                                // involved booking UUIDs
   } | null;
+  plan: Plan | null;                                                     // choices for this conflict
+  solved: RegisterEntry | null;                                          // what was done, when it is solved
   onClose: () => void;                                                   // called when dismissed
-  onResolved: () => void;                                                // called after successful Accept — triggers page refresh
-  readOnly?: boolean;                                                    // demo visitors can't accept or rate
+  onSolve: (decision: Decision, how: string) => Promise<string | undefined>; // gives a text when refused
+  onUndo: () => Promise<string | undefined>;                             // same
+  readOnly?: boolean;                                                    // demo: decisions stay in this tab
 }
 
 // ── What the AI is doing, in words ─────────────────────────
@@ -37,7 +43,7 @@ function confidenceClass(confidence: number): string {                  // retur
 }
 
 // ── Component ─────────────────────────────────────────────
-export default function ConflictSlideOver({ flag, onClose, onResolved, readOnly = false }: ConflictSlideOverProps) {
+export default function ConflictSlideOver({ flag, plan, solved, onClose, onSolve, onUndo, readOnly = false }: ConflictSlideOverProps) {
   const [panelState, setPanelState] = useState<PanelState>("idle");     // current panel state
   const [streamText, setStreamText] = useState("");                      // accumulated Claude reasoning text
   const [label,      setLabel]      = useState("");                      // "recorded run" notice
@@ -45,15 +51,17 @@ export default function ConflictSlideOver({ flag, onClose, onResolved, readOnly 
   const [toolChips,  setToolChips]  = useState<string[]>([]);           // tool call chip labels
   const [proposal,   setProposal]   = useState<{                        // final proposal from Claude
     action: string;                                                      // proposed action text
-    confidence: number;                                                  // 0–100 confidence score
+    confidence: number | null;                                           // 0–100, none for a prepared example
     reasoningSummary: string;                                            // brief reasoning
+    by: "ai" | "rules";                                                  // who suggests
+    cancel?: string | null;                                              // booking to cancel
   } | null>(null);
 
   // ── Empty state — no flag selected yet ────────────────
   if (!flag) {
     return (
       <div
-        className="window w-full lg:w-80 lg:sticky lg:top-4 flex-shrink-0 flex flex-col p-5 gap-4"
+        className="window w-full lg:w-96 lg:sticky lg:top-4 flex-shrink-0 flex flex-col p-5 gap-4"
       >
         <p className="text-base font-semibold text-[#ffe6c4]">AI help</p>
         <div className="flex flex-col items-center justify-center gap-4 py-10 text-center">
@@ -107,7 +115,7 @@ export default function ConflictSlideOver({ flag, onClose, onResolved, readOnly 
           if (event.type === "tool_call_start") setToolChips((prev) => [...prev, TOOL_NAMES[event.name] ?? event.name]); // what the agent looks up
           if (event.type === "proposal") {
             answered = true;                                             // the answer is here
-            setProposal({ action: event.action, confidence: event.confidence, reasoningSummary: event.reasoningSummary });
+            setProposal({ action: event.action, confidence: event.confidence, reasoningSummary: event.reasoningSummary, by: event.by ?? "ai", cancel: event.cancel });
             setPanelState("proposal");                                   // show it
           }
         }
@@ -119,17 +127,12 @@ export default function ConflictSlideOver({ flag, onClose, onResolved, readOnly 
     }
   }
 
-  // ── Accept the proposal ────────────────────────────────
-  async function handleAccept() {
-    if (!proposal) return;                                               // guard: proposal must exist
-
-    await fetch("/api/ai/resolve", {                                     // call the resolve route
-      method:  "POST",
-      headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ flagId: currentFlag.id, proposedAction: proposal.action, confidence: proposal.confidence }),
-    });
-
-    onResolved();                                                        // trigger parent to refresh page
+  // ── Undo ───────────────────────────────────────────────
+  async function handleUndo() {
+    setProblem((await onUndo()) ?? "");                                  // says why if it can't
+    setPanelState("idle");                                               // start again
+    setProposal(null);
+    setLabel("");
   }
 
   // ── Dismiss with feedback ──────────────────────────────
@@ -142,9 +145,25 @@ export default function ConflictSlideOver({ flag, onClose, onResolved, readOnly 
     onClose();                                                           // close without resolving
   }
 
+  // ── Solved: show what was done ─────────────────────────
+  if (solved) {
+    return (
+      <div role="status" className="window w-full lg:w-96 lg:sticky lg:top-4 flex-shrink-0 flex flex-col items-start gap-4 p-5 order-first lg:order-none">
+        <span aria-hidden className="solved-sign grid h-12 w-12 place-items-center rounded-full bg-[#00e5a0] text-[#0f172a] shadow-[0_0_26px_2px_rgba(0,229,160,0.6)]"><Check className="h-6 w-6" /></span>
+        <p className="text-lg font-semibold text-[#ffe6c4]">Solved and written in the register</p>
+        <p className="text-sm leading-relaxed">{readableDates(solved.how)}</p>
+        {problem && <p role="alert" className="text-sm text-[#ffb3b3]">{problem}</p>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={handleUndo} className="flex cursor-pointer items-center gap-2 rounded-full border border-[#96c8eb]/50 px-4 py-2 text-sm hover:bg-white/10"><Undo2 aria-hidden className="h-4 w-4" />Undo</button>
+          <button type="button" onClick={onClose} className="cursor-pointer rounded-full border border-[#96c8eb]/50 px-4 py-2 text-sm hover:bg-white/10">Choose another conflict</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
-      className="window w-full lg:w-80 lg:sticky lg:top-4 flex-shrink-0 flex flex-col p-5 gap-4 order-first lg:order-none lg:overflow-y-auto lg:max-h-[80vh]"  // fixed-width scrollable panel
+      className="window w-full lg:w-96 lg:sticky lg:top-4 flex-shrink-0 flex flex-col p-5 gap-4 order-first lg:order-none lg:overflow-y-auto lg:max-h-[calc(100vh-2rem)]"  // fixed-width scrollable panel
     >
 
       {/* ── State 1: Idle ───────────────────────────── */}
@@ -208,45 +227,24 @@ export default function ConflictSlideOver({ flag, onClose, onResolved, readOnly 
       {/* ── State 3: Proposal ready ──────────────────── */}
       {panelState === "proposal" && proposal && (
         <>
-          <p className="text-base font-semibold text-[#ffe6c4]">What the AI found</p>
-          <div className="rounded-lg border border-[#96c8eb]/40 bg-[#0a1826] p-3 text-sm leading-relaxed max-h-48 overflow-y-auto">
-            {streamText}                                                  {/* full reasoning text, scrollable */}
-          </div>
-          <span className={`self-start rounded-full px-2 py-0.5 text-xs font-semibold ${confidenceClass(proposal.confidence)}`}>
-            The AI is {proposal.confidence}% sure                             {/* colour-coded confidence badge */}
-          </span>
-          {proposal.confidence < 70 && (                                 /* low-confidence advisory */
-            <p className="text-sm text-[#ffb3b3]">The AI is not sure. Check the bookings yourself first.</p>
+          <p className="text-base font-semibold text-[#ffe6c4]">{proposal.by === "ai" ? "What the AI suggests" : "What we suggest"}</p>
+          {streamText && <p className="max-h-40 overflow-y-auto rounded-lg border border-[#96c8eb]/40 bg-[#0a1826] p-3 text-sm leading-relaxed">{streamText}</p>}
+          {proposal.confidence !== null && (                            /* only a real AI has a number */
+            <span className={`self-start rounded-full px-2 py-0.5 text-xs font-semibold ${confidenceClass(proposal.confidence)}`}>The AI is {proposal.confidence}% sure</span>
           )}
-          <div className="rounded-lg border border-[#ffe6c4]/70 bg-[#ffe6c4]/10 p-3 flex flex-col gap-1">
-            <p className="text-sm font-bold text-[#ffe6c4]">What the AI suggests</p>
-            <p className="text-sm leading-relaxed">{proposal.action}</p>  {/* action text */}
-          </div>
-          <fieldset disabled={readOnly} title={readOnly ? "Switched off in the demo" : undefined} className="flex gap-2 disabled:opacity-60 disabled:cursor-not-allowed [&:disabled_button]:pointer-events-none"> {/* action buttons, off for demo visitors */}
-            <button
-              onClick={handleAccept}                                     // accept: resolves flag + refreshes page
-              className="flex-[2] rounded-full bg-[#00e5a0] py-2 text-sm font-semibold text-[#0f172a] hover:bg-[#5ff0c0] transition-colors"
-            >
-              Mark as solved
-            </button>
-            <button
-              onClick={() => handleFeedback("correct")}                  // Claude was right but dismissing
-              title="The AI was right"
-              aria-label="The AI was right"
-              className="flex-1 rounded-full border border-[#96c8eb]/50 py-2 text-sm hover:bg-white/10 transition-colors"
-            >
-              👍
-            </button>
-            <button
-              onClick={() => handleFeedback("wrong")}                    // Claude was wrong
-              title="The AI was wrong"
-              aria-label="The AI was wrong"
-              className="flex-1 rounded-full border border-[#96c8eb]/50 py-2 text-sm hover:bg-white/10 transition-colors"
-            >
-              👎
-            </button>
-          </fieldset>
-          <p className="quiet text-sm leading-relaxed">This closes the conflict in StayOps only. To move or cancel a booking, do it on the booking site.</p>
+          {proposal.confidence !== null && proposal.confidence < 70 && <p className="text-sm text-[#ffb3b3]">The AI is not sure. Check the bookings yourself first.</p>}
+          <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed marker:text-[#ffe6c4]">
+            <li>{readableDates(proposal.action)}</li>
+            <li><strong className="font-semibold">Why:</strong> {readableDates(proposal.reasoningSummary)}</li>
+          </ul>
+          {plan ? <ConflictDecision flagId={flag.id} plan={plan} proposal={proposal} demo={readOnly} onSolve={onSolve} /> : <p className="text-sm">A booking of this conflict no longer exists.</p>}
+          {!readOnly && proposal.by === "ai" && (                        /* rate the answer without solving */
+            <div className="flex items-center gap-2 border-t border-[#96c8eb]/30 pt-4 text-sm">
+              <span className="mr-auto">Was the AI right?</span>
+              <button type="button" onClick={() => handleFeedback("correct")} title="The AI was right" aria-label="The AI was right" className="cursor-pointer rounded-full border border-[#96c8eb]/50 px-4 py-1.5 hover:bg-white/10">👍</button>
+              <button type="button" onClick={() => handleFeedback("wrong")} title="The AI was wrong" aria-label="The AI was wrong" className="cursor-pointer rounded-full border border-[#96c8eb]/50 px-4 py-1.5 hover:bg-white/10">👎</button>
+            </div>
+          )}
         </>
       )}
 

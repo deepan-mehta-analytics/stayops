@@ -139,6 +139,7 @@ export async function rebuildDemoData(db: Db): Promise<DemoCounts> {
     }
 
     // ── Clear only the demo tables, children before parents ──
+    await tx.delete(schema.conflictRegister);                             // refers to conflicts and bookings
     await tx.delete(schema.reconciliationFlags);                          // refers to bookings
     await tx.delete(schema.turnoverTasks);                                // refers to bookings and properties
     await tx.delete(schema.bookings);                                     // refers to channels and properties

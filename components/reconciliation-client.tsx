@@ -7,6 +7,10 @@ import { Zap } from "lucide-react";                                     // analy
 import { readableDates } from "@/lib/stay-calendar";                     // dates in words
 import { CONFLICT_NAMES } from "@/components/console/conflict-types";     // names people see
 import { StatCard } from "@/components/console/stat-card";               // number cards
+import { ConflictRegister } from "@/components/console/conflict-register"; // what was done
+import { planFor, type ConflictBooking } from "@/lib/conflict-plan";    // choices
+import type { Decision, RegisterEntry } from "@/lib/conflict-register"; // decision and line
+import { addDemoEntry, useDemoRegister } from "@/lib/demo/demo-register"; // decisions of a demo visitor
 import ConflictSlideOver from "@/components/conflict-slide-over";        // AI slide-over panel
 
 // ── Serialised flag row ────────────────────────────────────
@@ -26,7 +30,8 @@ interface ReconciliationClientProps {
   conflicts:     FlagRow[]; // conflict flags, pre-sorted by severity
   opportunities: FlagRow[]; // gap flags
   orphanCount:   number;    // count of orphan_night flags
-  openConflicts: number;    // count of open conflict flags (for subtitle)
+  bookings:      ConflictBooking[]; // bookings behind the conflicts
+  register:      RegisterEntry[];   // what was done, newest first
   recoverable:   number;    // sum of open gap values in $ (for subtitle)
   readOnly:      boolean;   // demo visitors: look, don't change
 }
@@ -40,13 +45,41 @@ const TYPE_STYLES: Record<string, string> = {
 };
 
 export default function ReconciliationClient({
-  conflicts, opportunities, orphanCount, openConflicts, recoverable, readOnly,
+  conflicts: stored, opportunities, orphanCount, bookings, register, recoverable, readOnly,
 }: ReconciliationClientProps) {
   const router = useRouter();                                            // navigation helper for refresh
 
   const [selectedFlag, setSelectedFlag] = useState<{                   // currently selected flag for AI panel
     id: string; type: string; reason: string | null; bookingIds: string[];
   } | null>(null);
+
+  // ── Register: from the database, and for a demo visitor also from this tab ──
+  const own = useDemoRegister().filter((entry) => readOnly && stored.some((flag) => flag.id === entry.flagId)); // the demo data may have been renewed
+  const entries = [...own, ...register];
+  const lastOf = (id: string) => entries.find((entry) => entry.flagId === id); // newest line of a conflict
+  const conflicts = stored.map((flag) => own.some((entry) => entry.flagId === flag.id) ? { ...flag, status: lastOf(flag.id)?.event === "solved" ? "resolved" : "open" } : flag);
+  const openConflicts = conflicts.filter((flag) => flag.status === "open").length;
+  const current = conflicts.find((flag) => flag.id === selectedFlag?.id); // the chosen one, up to date
+  const lastLine = current && lastOf(current.id);
+
+  // ── Solve or undo: demo in this tab, others on the server ──
+  async function send(method: "POST" | "DELETE", body: object): Promise<string | undefined> {
+    try {
+      const answer = await fetch("/api/ai/resolve", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await answer.json() as { error?: string };
+      if (answer.ok) router.refresh();                                   // show the new state
+      return answer.ok ? undefined : data.error;
+    } catch { return "This did not work. Please try again."; }           // no connection
+  }
+  async function solve(decision: Decision, how: string) {
+    if (!readOnly) return send("POST", decision);
+    addDemoEntry({ ...decision, event: "solved", conflict: current?.reason ?? "", how });
+  }
+  async function undo() {
+    if (!current || !lastLine) return;
+    if (!readOnly) return send("DELETE", { flagId: current.id });
+    addDemoEntry({ ...lastLine, event: "reopened", how: "The conflict is open again", why: "The decision was undone" });
+  }
 
   function selectFlag(flag: FlagRow) {                                  // open AI panel for this flag
     setSelectedFlag({ id: flag.id, type: flag.type, reason: flag.reason, bookingIds: flag.bookingIds });
@@ -126,7 +159,7 @@ export default function ReconciliationClient({
                             }`}
                           >
                             <Zap className={`w-3 h-3 ${isSelected ? "text-white" : "text-[#b86e00]"}`} />
-                            {isSelected ? "Chosen" : "Ask AI"}
+                            {isSelected ? "Chosen" : flag.status === "open" ? "Ask AI" : "See"}
                           </button>
                         </td>
                       </tr>
@@ -137,6 +170,8 @@ export default function ReconciliationClient({
             </div>
           )}
         </section>
+
+        <ConflictRegister entries={entries} demo={readOnly} />
 
         {/* ── Opportunities section ────────────────── */}
         <section className="flex flex-col gap-3">
@@ -181,7 +216,10 @@ export default function ReconciliationClient({
         flag={selectedFlag}
         readOnly={readOnly}
         onClose={() => setSelectedFlag(null)}
-        onResolved={() => { setSelectedFlag(null); router.refresh(); }}
+        plan={current ? planFor(current.type, current.bookingIds.flatMap((id) => bookings.filter((booking) => booking.id === id))) : null}
+        solved={current?.status === "resolved" && lastLine?.event === "solved" ? lastLine : null}
+        onSolve={solve}
+        onUndo={undo}
       />
 
     </div>

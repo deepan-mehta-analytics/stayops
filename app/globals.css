@@ -257,3 +257,11 @@
   .check-tile { animation: check-tile 0.3s ease-out var(--at, 0s) backwards; }
 }
 @keyframes check-tile { from { opacity: 0; transform: scale(0.2); } }
+
+/* ── Register of solved conflicts ───────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .register-line { animation: register-line 1.6s ease-out; }
+  .solved-sign { animation: solved-sign 0.5s ease-out; }
+}
+@keyframes register-line { from { background: #ffe6c4; } }
+@keyframes solved-sign { from { transform: scale(0.4); opacity: 0; } }

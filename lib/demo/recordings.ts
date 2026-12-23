@@ -4,7 +4,7 @@ import type { StreamEvent } from "@/lib/ai-agent";                       // same
 
 export type RecordingFile = { byType: Record<string, StreamEvent[]>; exact: Record<string, StreamEvent[]> }; // one example per type, and runs of one exact conflict
 
-export const NOT_RECORDED = "There is no recorded AI answer for this kind of conflict yet."; // shown instead of an analysis
+export const PREPARED = "Prepared example: this suggestion follows fixed rules. No AI was asked."; // shown when no real answer is recorded
 
 const TYPE_NAMES: Record<string, string> = {                             // words for the label
   duplicate: "another booking that was entered twice",
@@ -22,7 +22,7 @@ export function findRecording(file: RecordingFile, flagType: string, exactKey: s
   if (exact) return { events: exact, label: "Recorded answer: this is what the real AI said about this conflict." };
   const example = file.byType[flagType];                                 // another conflict of the same type
   if (example) return { events: example, label: `Recorded example: this is what the real AI said about ${TYPE_NAMES[flagType] ?? "a similar conflict"}.` };
-  return null;                                                           // nothing recorded: say so, never invent
+  return null;                                                           // nothing recorded: the page says so
 }
 
 export function replayStream(events: StreamEvent[], delayMs = 40): ReadableStream<string> {

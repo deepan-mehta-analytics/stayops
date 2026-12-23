@@ -5,7 +5,7 @@ import { join } from "node:path";                                        // file
 
 vi.mock("@/lib/auth/require-user", () => ({ requireUser: vi.fn(), requireWriter: vi.fn() })); // tests decide who is asking
 vi.mock("@/db/index", () => ({ createDb: vi.fn() }));                    // must never be reached
-vi.mock("@/lib/ai-agent", () => ({ streamAnalysis: vi.fn(), resolveFlag: vi.fn() })); // no paid call in tests
+vi.mock("@/lib/ai-agent", () => ({ streamAnalysis: vi.fn() })); // no paid call in tests
 
 import { requireUser, requireWriter } from "@/lib/auth/require-user";    // mocked checks
 import { createDb } from "@/db/index";                                   // mocked database
@@ -38,6 +38,13 @@ describe("guarded API routes", () => {
       });
     }
   }
+
+  it("undoing a decision is guarded too", async () => {
+    vi.mocked(requireWriter).mockResolvedValue(refuse(403));             // demo visitor
+    const { DELETE } = await import("@/app/api/ai/resolve/route");       // the undo
+    expect((await DELETE(request())).status).toBe(403);                  // refused
+    expect(createDb).not.toHaveBeenCalled();                             // nothing changed
+  });
 
   it("ai/analyze spends nothing when refused", async () => {
     vi.mocked(requireUser).mockResolvedValue(refuse(401));               // a stranger (demo visitors: see recordings.test.ts)

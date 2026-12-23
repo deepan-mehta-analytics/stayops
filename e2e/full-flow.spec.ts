@@ -41,13 +41,31 @@ test("demo dashboard has current numbers and nights booked twice", async ({ page
   await expect(page.getByText(/^Booked twice: 3 nights also booked by Alice Chen/)).toBeVisible(); // the card explains it
 });
 
-test("demo visitors get a clear message or a labelled recording, never a live answer", async ({ page }) => {
+test("demo visitors solve a conflict in their own tab, with a register and undo", async ({ page }) => {
   await openDemo(page);
   await page.goto("/reconciliation");                                    // list of conflicts
-  await page.getByRole("button", { name: "Ask AI", exact: true }).first().click();   // choose one
-  await page.getByRole("button", { name: "Ask AI now" }).click();   // ask
-  await expect(page.getByText(/this is what the real AI said|There is no recorded AI answer for this kind of conflict yet\./)).toBeVisible(); // honest label
-  await expect(page.getByText("The AI is working")).toBeHidden();       // and it ends
+  let sent = 0;                                                          // nothing may be written
+  page.on("request", (request) => { if (request.url().includes("/api/ai/resolve")) sent++; });
+  const row = page.getByRole("row", { name: /Alice Chen/ });             // entered twice
+  await row.getByRole("button", { name: "Ask AI", exact: true }).click(); // choose it
+  await page.getByRole("button", { name: "Ask AI now" }).click();        // ask
+  await expect(page.getByText(/this is what the real AI said|No AI was asked/)).toBeVisible(); // honest label
+  const finish = page.getByRole("button", { name: "Let the AI cancel it (simulation)" });
+  await expect(finish).toBeDisabled();                                   // the guest comes first
+  await page.getByLabel("How did you ask?").selectOption("Booking.com messages");
+  await finish.click();
+  await expect(page.getByText("Solved and written in the register")).toBeVisible();
+  await expect(row).toContainText("Solved");
+  const register = page.getByRole("region", { name: "Register of solved conflicts" });
+  await expect(register).toContainText("Cancel the Booking.com booking of Alice Chen"); // how
+  await expect(register).toContainText("Booking.com messages");          // guest asked by
+  await page.reload();                                                   // still there
+  await expect(register.getByRole("listitem")).toHaveCount(1);
+  await row.getByRole("button", { name: "See" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();              // open again
+  await expect(row).toContainText("To do");
+  await expect(register.getByRole("listitem")).toHaveCount(2);           // the first line stays
+  expect(sent).toBe(0);
 });
 
 test("bookings can be searched, filtered and saved", async ({ page }) => {

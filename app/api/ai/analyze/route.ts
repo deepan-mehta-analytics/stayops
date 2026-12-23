@@ -1,13 +1,15 @@
 // ── Streaming analysis route ──────────────────────────────
 // Real accounts get a live analysis. Demo visitors get a recorded one, so they never spend money.
-import { eq, inArray } from "drizzle-orm";                               // query helpers
+import { eq } from "drizzle-orm";                               // query helpers
 import { z } from "zod";                                                 // input check
 import { createDb } from "@/db/index";                                   // DB factory
 import * as schema from "@/db/schema";                                   // table definitions
 import { streamAnalysis } from "@/lib/ai-agent";                         // live agent
 import { requireUser } from "@/lib/auth/require-user";                   // sign-in check
+import { getConflictBookings } from "@/lib/conflict-register";           // the bookings behind it
+import { planFor } from "@/lib/conflict-plan";                           // fixed rules
 import recorded from "@/lib/demo/recorded-analyses.json";                // recorded runs
-import { exactRecordingKey, findRecording, NOT_RECORDED, replayStream, type RecordingFile } from "@/lib/demo/recordings"; // replay
+import { exactRecordingKey, findRecording, PREPARED, replayStream, type RecordingFile } from "@/lib/demo/recordings"; // replay
 
 const Input = z.object({ flagId: z.uuid() });                            // what the panel sends
 const HEADERS = { "Content-Type": "text/plain; charset=utf-8" };         // one JSON event on each line
@@ -29,13 +31,16 @@ export async function POST(req: Request) {
 
   // ── Demo visitor: replay ─────────────────────────────────
   if (guard.user.isDemo) {
-    const guests = await db                                              // names find the exact recording
-      .select({ guestName: schema.bookings.guestName })
-      .from(schema.bookings)
-      .where(inArray(schema.bookings.id, flag.bookingIds));
+    const guests = await getConflictBookings(db, flag.bookingIds);       // names find the exact recording
+    const plan = planFor(flag.type, flag.bookingIds.flatMap((id) => guests.filter((guest) => guest.id === id))); // used when nothing is recorded
+    const prepared = [                                                   // never looks like a real answer: the label comes first
+      { type: "label" as const, text: PREPARED },
+      ...(plan ? [{ type: "proposal" as const, by: "rules" as const, action: `Ask ${plan.ask.guest} first. Then: ${plan.choices.find((choice) => choice.cancel === plan.suggested)?.how}.`, reasoningSummary: plan.why, confidence: null, cancel: plan.suggested }] : []),
+      { type: "done" as const },
+    ];
     const found = findRecording(recorded as RecordingFile, flag.type, exactRecordingKey(flag.type, guests.map((guest) => guest.guestName))); // exact, example or nothing
     return new Response(
-      replayStream([{ type: "label", text: found?.label ?? NOT_RECORDED }, ...(found?.events ?? [{ type: "done" as const }])]).pipeThrough(new TextEncoderStream()), // label first, sent as bytes
+      replayStream(found ? [{ type: "label", text: found.label }, ...found.events] : prepared).pipeThrough(new TextEncoderStream()), // label first, sent as bytes
       { headers: HEADERS },
     );
   }

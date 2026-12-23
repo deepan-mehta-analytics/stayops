@@ -2,6 +2,7 @@
 import { vi, describe, it, expect } from "vitest";                       // test primitives
 
 vi.mock("@/lib/ai-agent", () => ({ streamAnalysis: vi.fn() }));          // a live run would cost money
+vi.mock("@/lib/conflict-register", () => ({ getConflictBookings: vi.fn(async () => []) })); // no bookings needed
 vi.mock("@/lib/auth/require-user", async (original) => ({ ...(await original<object>()), requireUser: vi.fn() })); // tests decide who is asking
 vi.mock("@/db/index", () => ({ createDb: vi.fn() }));                    // tests decide what is stored
 
@@ -9,7 +10,7 @@ import { POST } from "@/app/api/ai/analyze/route";                       // the 
 import { createDb, type Db } from "@/db/index";                          // mocked database
 import { streamAnalysis, type StreamEvent } from "@/lib/ai-agent";       // mocked AI
 import { requireUser } from "@/lib/auth/require-user";                   // mocked check
-import { exactRecordingKey, findRecording, NOT_RECORDED, replayStream, type RecordingFile } from "@/lib/demo/recordings"; // code under test
+import { exactRecordingKey, findRecording, PREPARED, replayStream, type RecordingFile } from "@/lib/demo/recordings"; // code under test
 
 const run: StreamEvent[] = [{ type: "text", content: "Both guests overlap." }, { type: "proposal", action: "Call the owner", confidence: 65, reasoningSummary: "Overlap" }, { type: "done" }]; // made-up test events
 const file: RecordingFile = { byType: { double_book: run }, exact: { "double_book|Carol|David": [{ type: "done" }] } }; // one of each
@@ -44,7 +45,7 @@ describe("analyze route", () => {
     vi.mocked(requireUser).mockResolvedValue({ user: { id: "demo", email: null, isDemo: true } }); // demo visitor
     flagStored("unknown_type");                                          // nothing recorded for this
     const events = (await (await ask()).text()).trim().split("\n").map((line) => JSON.parse(line)); // what the panel receives
-    expect(events).toEqual([{ type: "label", text: NOT_RECORDED }, { type: "done" }]); // an honest message
+    expect(events).toEqual([{ type: "label", text: PREPARED }, { type: "done" }]); // an honest message
     expect(streamAnalysis).not.toHaveBeenCalled();                       // nothing spent
   });
 

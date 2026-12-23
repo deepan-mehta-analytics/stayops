@@ -7,8 +7,7 @@ import {                              // pg-core column type constructors
   numeric,
   integer,
   timestamp,
-  date,
-} from "drizzle-orm/pg-core";
+  date, boolean } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";   // SQL template tag for raw default expressions
 
 // ── Properties ────────────────────────────────────────────
@@ -66,6 +65,25 @@ export const reconciliationFlags = pgTable("reconciliation_flags", {
   acceptedAt:   timestamp("accepted_at"),                                      // when Accept was clicked — timestamp for audit log
   aiConfidence: integer("ai_confidence"),                                      // Claude's probability score 0–100 stored at resolve time
   userFeedback: varchar("user_feedback", { length: 20 }),                     // operator feedback: "correct" | "wrong" | null — training label for Phase 3 ML
+});
+
+// ── Conflict register ─────────────────────────────────────
+// What was done about each conflict, how and why. Lines are only added, never changed.
+export const conflictRegister = pgTable("conflict_register", {
+  id:                 uuid("id").defaultRandom().primaryKey(),                  // auto UUID primary key
+  flagId:             uuid("flag_id").references(() => reconciliationFlags.id).notNull(), // the conflict
+  event:              varchar("event", { length: 20 }).notNull(),               // solved | reopened
+  conflict:           text("conflict").notNull(),                               // what was wrong, in words
+  how:                text("how").notNull(),                                    // what was done
+  why:                text("why").notNull(),                                    // the reason
+  checkedThrough:     varchar("checked_through", { length: 60 }),               // how the guest was asked
+  suggestedBy:        varchar("suggested_by", { length: 10 }).notNull(),        // ai | rules
+  followed:           boolean("followed").notNull(),                            // did the person follow the suggestion?
+  aiConfidence:       integer("ai_confidence"),                                 // 0–100, only for the real AI
+  cancelledBookingId: uuid("cancelled_booking_id").references(() => bookings.id), // needed to undo
+  pausedFlagIds:      text("paused_flag_ids").array().notNull().default(sql`'{}'::text[]`), // other conflicts of the cancelled booking
+  personId:           text("person_id").notNull(),                              // account that decided, never shown on a page
+  createdAt:          timestamp("created_at").defaultNow().notNull(),           // when
 });
 
 // ── Turnover tasks ────────────────────────────────────────

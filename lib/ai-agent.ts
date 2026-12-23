@@ -43,7 +43,7 @@ export const RECONCILIATION_TOOLS: Anthropic.Tool[] = [
       properties: {
         action: {
           type: "string",                                               // free text action
-          description: "Specific action to take. Name exact booking IDs. E.g. 'Cancel Booking.com reservation BCO-284 and mark this flag resolved.'",
+          description: "Specific action to take. Start with how to check with the guest. Name guests, booking sites and dates, never IDs. E.g. 'Ask Ann through Booking.com messages whether this is one stay. If yes, cancel the Booking.com booking.'",
         },
         confidence: {
           type: "integer",                                              // integer 0–100
@@ -55,8 +55,12 @@ export const RECONCILIATION_TOOLS: Anthropic.Tool[] = [
           type: "string",                                               // brief text
           description: "One to three sentences summarising your reasoning. Shown to the operator.",
         },
+        cancel_booking_id: {
+          type: ["string", "null"],                                     // a booking of this conflict, or nothing
+          description: "UUID of the one booking to cancel, or null if no booking should be cancelled.",
+        },
       },
-      required: ["action", "confidence", "reasoning_summary"],         // all three are mandatory
+      required: ["action", "confidence", "reasoning_summary", "cancel_booking_id"], // all are mandatory
     },
   },
 ];
@@ -80,7 +84,7 @@ Conflict type guidance:
 - price_mismatch: compare nightly_rate to property base_rate; calculate % deviation. >25% = flag. Include the deviation % in your reasoning.
 - gap: calculate gap length in nights × property base_rate = revenue opportunity. State the $ amount.
 
-Be specific. Name the exact booking ID in your action. Do not hedge with "consider" or "may want to". Say what should happen.
+A person checks with the guest and decides. Put the booking to cancel in cancel_booking_id. Use simple words. Be specific. Do not hedge with "consider" or "may want to". Say what should happen.
 `.trim(); // trim removes leading/trailing whitespace from the template literal
 
 // ── Custom event types emitted to the client ──────────────
@@ -89,7 +93,7 @@ export type StreamEvent =
   | { type: "label"; text: string }                                    // recorded run: says so, always first
   | { type: "text"; content: string }                                   // text token from Claude
   | { type: "tool_call_start"; name: string }                           // tool being called — shown as chip
-  | { type: "proposal"; action: string; confidence: number; reasoningSummary: string } // final proposal
+  | { type: "proposal"; action: string; confidence: number | null; reasoningSummary: string; by?: "ai" | "rules"; cancel?: string | null } // final proposal; rules: prepared, no AI
   | { type: "done" };                                                   // stream complete
 
 // ── DB helper: fetch booking details ──────────────────────
@@ -130,26 +134,6 @@ async function getPropertyInfo(db: Db, propertyId: string): Promise<object> {
     .limit(1)                                                           // expect at most one row
     .then((rows) => rows[0]);                                           // unwrap array
   return row ?? { error: `property ${propertyId} not found` };         // return error object if missing
-}
-
-// ── resolveFlag: named export for RBAC seam ───────────────
-// Stakeholder gate: add authorisation check here when multi-user is added — routes don't change.
-export async function resolveFlag(
-  db: Db,                                                               // Drizzle DB instance
-  flagId: string,                                                       // UUID of flag to resolve
-  proposedAction: string,                                               // resolution text to store
-  acceptedBy: string = "operator",                                      // who accepted — defaults to "operator"
-): Promise<void> {
-  await db                                                              // run the update
-    .update(schema.reconciliationFlags)                                 // target table
-    .set({
-      status:     "resolved",                                           // mark as resolved
-      resolution: proposedAction,                                       // store the accepted action text
-      resolvedAt: new Date(),                                           // record resolution timestamp
-      acceptedBy,                                                       // audit: who clicked Accept
-      acceptedAt: new Date(),                                           // audit: when Accept was clicked
-    })
-    .where(eq(schema.reconciliationFlags.id, flagId));                  // filter to this flag only
 }
 
 // ── streamAnalysis: full agentic loop server-side ─────────
@@ -242,8 +226,8 @@ export async function streamAnalysis(
           } else if (toolCall.name === "get_property_info") {
             result = await getPropertyInfo(db, (input as { property_id: string }).property_id); // DB lookup
           } else if (toolCall.name === "propose_resolution") {
-            const inp = input as { action: string; confidence: number; reasoning_summary: string };
-            emit({ type: "proposal", action: inp.action, confidence: inp.confidence, reasoningSummary: inp.reasoning_summary }); // emit proposal to client
+            const inp = input as { action: string; confidence: number; reasoning_summary: string; cancel_booking_id?: string | null };
+            emit({ type: "proposal", action: inp.action, confidence: inp.confidence, reasoningSummary: inp.reasoning_summary, by: "ai", cancel: inp.cancel_booking_id }); // emit proposal to client
             result       = { success: true };                          // acknowledge the tool call
             continueLoop = false;                                      // proposal received — stop the loop
           } else {
