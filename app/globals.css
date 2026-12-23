@@ -170,6 +170,8 @@
   border-radius: 1rem;
   background: radial-gradient(90% 100% at 50% 100%, #1c4664, #0c1c2c);
   color: #eaf6ff;
+  color-scheme: dark;                                /* scroll bar and lists fit the dark card */
+  scrollbar-width: thin;
   box-shadow: 0 0 22px rgb(214 142 40 / 0.26), 0 20px 34px -22px rgb(12 28 44 / 0.8);
 }
 .console .window .quiet { color: #b3cbdc; }

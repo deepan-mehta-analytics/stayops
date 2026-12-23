@@ -57,7 +57,7 @@ test("demo visitors solve a conflict in their own tab, with a register and undo"
   await expect(page.getByText("Solved and written in the register")).toBeVisible();
   await expect(row).toContainText("Solved");
   const register = page.getByRole("region", { name: "Register of solved conflicts" });
-  await expect(register).toContainText("Cancel the Booking.com booking of Alice Chen"); // how
+  await expect(register).toContainText("Cancelled the Booking.com booking of Alice Chen"); // how
   await expect(register).toContainText("Booking.com messages");          // guest asked by
   await page.reload();                                                   // still there
   await expect(register.getByRole("listitem")).toHaveCount(1);

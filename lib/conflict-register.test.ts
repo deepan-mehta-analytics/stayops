@@ -23,7 +23,7 @@ describe("conflict register", () => {
     expect([await statusOf(stays), await statusOf(goes)]).toEqual(["confirmed", "cancelled"]); // only the chosen one
     const [line] = await getRegister(db);
     expect(line).toMatchObject({ event: "solved", why: "One stay", checkedThrough: "Phone", conflict: flag.reason });
-    expect(line.how).toMatch(/^Cancel the/);                             // how
+    expect(line.how).toMatch(/^Cancelled the .*\(simulation\)$/);                             // how
     expect(JSON.stringify(line)).not.toContain("person");                // the account is never shown
     const status = async (id: string) => (await db.select().from(schema.reconciliationFlags).where(eq(schema.reconciliationFlags.id, id)))[0].status;
     expect([await status(flag.id), await status(other.id)]).toEqual(["resolved", "ignored"]);

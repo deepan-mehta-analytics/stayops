@@ -14,6 +14,8 @@ const through = (booking: ConflictBooking) => booking.channelName === "direct" ?
 const dates = (booking: ConflictBooking) => `${booking.checkIn}→${booking.checkOut}`; // pages turn this into words
 const cancel = (booking: ConflictBooking): Choice => ({ cancel: booking.id, how: `Cancel the ${through(booking)} of ${booking.guestName} (${dates(booking)})` });
 
+export const asDone = (choice: Choice) => choice.how.replace(/^Keep/, "Kept").replace(/^Cancel (.*)$/, "Cancelled $1 (simulation)"); // words for the register
+
 export function planFor(type: string, bookings: ConflictBooking[]): Plan | null {
   const [first, second] = bookings;                                      // one or two bookings
   if (!first || (type !== "price_mismatch" && !second)) return null;     // a booking is gone

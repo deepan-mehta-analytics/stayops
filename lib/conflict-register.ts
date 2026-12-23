@@ -4,7 +4,7 @@ import { and, arrayContains, desc, eq, inArray, ne } from "drizzle-orm"; // quer
 import { z } from "zod";                                                 // input check
 import type { Db } from "@/db/index";                                    // DB type
 import * as schema from "@/db/schema";                                   // table definitions
-import { planFor } from "@/lib/conflict-plan";                           // allowed choices
+import { asDone, planFor } from "@/lib/conflict-plan";                           // allowed choices
 
 export const Decision = z.object({
   flagId: z.uuid(),                                                      // the conflict
@@ -55,8 +55,8 @@ export async function solveConflict(db: Db, decision: Decision, personId: string
       paused = others.map((other) => other.id);
     }
     const now = new Date();
-    await tx.update(schema.reconciliationFlags).set({ status: "resolved", resolution: choice.how, resolvedAt: now, acceptedBy: personId, acceptedAt: now, aiConfidence: decision.aiConfidence }).where(eq(schema.reconciliationFlags.id, flag.id));
-    await tx.insert(schema.conflictRegister).values({ flagId: flag.id, event: "solved", conflict: flag.reason ?? "", how: choice.how, why: decision.why, checkedThrough: decision.checkedThrough, suggestedBy: decision.suggestedBy, followed: decision.followed, aiConfidence: decision.aiConfidence, cancelledBookingId: decision.cancel, pausedFlagIds: paused, personId });
+    await tx.update(schema.reconciliationFlags).set({ status: "resolved", resolution: asDone(choice), resolvedAt: now, acceptedBy: personId, acceptedAt: now, aiConfidence: decision.aiConfidence }).where(eq(schema.reconciliationFlags.id, flag.id));
+    await tx.insert(schema.conflictRegister).values({ flagId: flag.id, event: "solved", conflict: flag.reason ?? "", how: asDone(choice), why: decision.why, checkedThrough: decision.checkedThrough, suggestedBy: decision.suggestedBy, followed: decision.followed, aiConfidence: decision.aiConfidence, cancelledBookingId: decision.cancel, pausedFlagIds: paused, personId });
     return {};                                                           // done
   });
 }

@@ -2,7 +2,7 @@
 "use client";                                                            // the person chooses here
 import { useState } from "react";                                        // choices
 import { Bot, Check, Copy } from "lucide-react";                         // signs
-import type { Plan } from "@/lib/conflict-plan";                         // possible choices
+import { asDone, type Plan } from "@/lib/conflict-plan";                         // possible choices
 import type { Decision } from "@/lib/conflict-register";                 // what is sent
 import { readableDates } from "@/lib/stay-calendar";                     // dates in words
 
@@ -26,7 +26,7 @@ export function ConflictDecision({ flagId, plan, proposal, demo, onSolve }: { fl
   const solve = async () => {
     setBusy(true); setProblem("");
     await new Promise((resolve) => setTimeout(resolve, 900));            // long enough to see what happens
-    const refused = await onSolve({ flagId, cancel: choice.cancel, why: followed ? proposal.reasoningSummary : ownReason.trim(), checkedThrough: way, suggestedBy: proposal.by, followed, aiConfidence: proposal.confidence }, choice.how);
+    const refused = await onSolve({ flagId, cancel: choice.cancel, why: followed ? proposal.reasoningSummary : ownReason.trim(), checkedThrough: way, suggestedBy: proposal.by, followed, aiConfidence: proposal.confidence }, asDone(choice));
     if (refused) { setProblem(refused); setBusy(false); }                // otherwise this card is replaced
   };
 

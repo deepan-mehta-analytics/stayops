@@ -59,7 +59,9 @@ It models the real-world operator workflow of importing bookings from Airbnb, Bo
 **Implemented (Phase 2 — v2.0.0):**
 
 - **AI reconciliation agent** — Claude tool-calling reads flagged rows, fetches booking and property context via tools, streams reasoning token-by-token, and proposes a resolution with a 0–100 confidence score
-- **Operator review UI** — ConflictSlideOver panel with idle → streaming → proposal states; Accept writes audit trail (`acceptedBy`, `acceptedAt`, `aiConfidence`); 👍/👎 buttons capture training labels for Phase 3 ML
+- **Ask, decide, cancel** — the AI suggests and writes nothing by itself; a person asks the guest (a message is ready to copy), decides, and lets the AI cancel the booking as a simulation inside StayOps. Nothing is sent to a booking site
+- **Conflict register** — every decision is recorded with how, why, how the guest was asked, and who suggested it. Lines are never changed; undoing adds a new line. Demo visitors can try all of it: their decisions stay in their own browser tab
+- **Rating the AI** — 👍/👎 on a real AI answer is stored as a label for later evaluation
 - **Automated ops reports** — Vercel Cron triggers nightly turnover task generation and weekly summaries, optionally delivered to Slack
 
 **Implemented (Phase 3 — v3.0.0):**
@@ -271,7 +273,7 @@ stayops/
 │   └── api/
 │       ├── ai/
 │       │   ├── analyze/route.ts  ← POST: stream the AI analysis for a flag (demo: recorded answer)
-│       │   ├── resolve/route.ts  ← POST: accept proposal, write audit trail
+│       │   ├── resolve/route.ts  ← POST: solve a conflict and record it · DELETE: undo
 │       │   └── feedback/route.ts ← POST: record 👍/👎 without resolving
 │       ├── import/
 │       │   ├── csv/route.ts      ← POST: import bookings from a CSV file (sign-in required)
@@ -287,7 +289,9 @@ stayops/
 ├── components/
 │   ├── nav.tsx                   ← Ops console nav — Dashboard/Bookings/Conflicts/Reports + sign-out
 │   ├── theme-provider.tsx        ← next-themes wrapper (system-aware)
-│   ├── conflict-slide-over.tsx   ← AI analysis panel — idle/streaming/proposal states
+│   ├── conflict-slide-over.tsx   ← AI help card: suggestion, decision, result
+│   ├── conflict-decision.tsx     ← Ask the guest, decide, cancel (simulation)
+│   ├── company-notice.tsx        ← Notice about names of other companies
 │   ├── reconciliation-client.tsx ← Client boundary: row selection + slide-over wiring
 │   ├── console/                  ← Number cards, stay calendar, booking bars, hover card, conflict names
 │   ├── demo/                     ← View demo button + demo notice
@@ -323,8 +327,11 @@ stayops/
 │   ├── turnovers.ts              ← Cleaning jobs from upcoming check-outs
 │   ├── reconciliation.ts         ← Pure classifyBookings() engine + runReconciliation() orchestrator
 │   ├── reconciliation.test.ts    ← Vitest — 8 fixtures for classifyBookings()
-│   ├── ai-agent.ts               ← Claude tool-calling agent: tools, system prompt, streamAnalysis(), resolveFlag()
-│   ├── ai-agent.test.ts          ← Vitest — 8 fixtures for agent tools, prompt, resolveFlag()
+│   ├── ai-agent.ts               ← Claude tool-calling agent: tools, system prompt, streamAnalysis()
+│   ├── conflict-plan.ts          ← Choices, suggestion and guest message for each conflict (+ tests)
+│   ├── conflict-register.ts      ← Solve or undo in one transaction, and record it (+ tests)
+│   ├── import-rows.ts            ← Rules for a file of bookings, shared by form and server (+ tests)
+│   ├── ai-agent.test.ts          ← Vitest — agent tools and prompt
 │   ├── weekly-report.ts          ← getCurrentIsoWeek(), formatWeeklyReport(), buildWeeklyReport()
 │   ├── weekly-report.test.ts     ← Vitest — 7 fixtures for ISO week + report formatting
 │   ├── dashboard-queries.ts      ← Server-side query functions (KPI metrics, conflict count)
@@ -452,7 +459,7 @@ The app is deployed and publicly accessible at:
 | `npm run build` | Production build |
 | `npm run lint` | ESLint across all TypeScript files |
 | `npx tsc --noEmit` | TypeScript typecheck (no output files) |
-| `npm test` | Run Vitest unit suite (110 tests) |
+| `npm test` | Run Vitest unit suite (116 tests) |
 | `npm run e2e` | Build the app and run the browser tests against a throwaway database |
 | `npm run record:demo` | Record real AI answers for the demo (needs an Anthropic key, costs less than $0.25) |
 | `npm run seed` | Truncate all tables and repopulate with demo data |
@@ -471,7 +478,7 @@ The app is deployed and publicly accessible at:
 |---|---|---|
 | Lint | ESLint (`eslint-config-next`) | Every push to `main` via CI |
 | Type check | TypeScript `tsc --noEmit` | Every push to `main` via CI |
-| Unit tests | Vitest — 15 test files, 110 tests | Every push to `main` via CI |
+| Unit tests | Vitest — 17 test files, 116 tests | Every push to `main` via CI |
 | Browser tests | Playwright — 11 tests (10 on a computer size, 1 on a phone size) | Every push to `main` via CI |
 
 CI runs on Node 24 with four parallel jobs: Lint & Typecheck, Unit Tests, Browser Tests and Runner pin guard.
@@ -485,7 +492,7 @@ npx playwright install chromium   # once, before the browser tests
 npm run e2e                # 11 browser tests
 ```
 
-**Unit test coverage** — 110 tests across 15 files:
+**Unit test coverage** — 116 tests across 17 files:
 
 Phase 1 — `classifyBookings()` pure function, 8 fixtures:
 - `double_book` detection for overlapping guests on the same property
@@ -497,11 +504,11 @@ Phase 1 — `classifyBookings()` pure function, 8 fixtures:
 - `price_mismatch` detection for >25% rate deviation
 - Back-to-back clean bookings → zero flags
 
-Phase 2 — `lib/ai-agent.ts`, 8 fixtures:
+Phase 2 — `lib/ai-agent.ts`:
 - Tool schema shape and required fields on `propose_resolution`
 - `CHANNEL_PRIORITY` ordering (Airbnb first)
 - System prompt structure and channel-priority interpolation
-- `resolveFlag()` DB write sequence
+- Solving and undoing a conflict: `lib/conflict-register.test.ts`, against an in-memory Postgres
 
 Phase 2 — `lib/weekly-report.ts`, 7 fixtures:
 - `getCurrentIsoWeek()` format (`YYYY-Www`) and year-boundary correctness
@@ -592,6 +599,7 @@ Phase 2 shipped (v2.0.0). `ANTHROPIC_API_KEY` is configured in Vercel and the AI
 - **Auth is single-tenant** — Supabase Auth (email/password) is implemented and middleware-protected; all ops console pages and the AI and import API routes require sign-in. Self-signup, per-user Row-Level Security data isolation, and multi-tenant user management are post-MVP scope
 - **The demo shares the app's database** — demo visitors see what is in it, so no real guest data may be imported while the demo is open. The import form says so too
 - **No direct channel APIs in this build** — Airbnb has no public API and Booking.com connectivity needs partner access. CSV and Google Sheets import is the realistic operator workflow, matching how operators actually export their booking data. Production option: live booking sync through Booking.com's Connectivity Partner programme or a channel-manager API
+- **Cancelling is a simulation** — StayOps changes its own list. The operator still cancels on the booking site. Production option: the same button calls a channel-manager API
 - **Gap flag classification** — 1-night "orphan" windows between stays are detected but shown only as a footnote count (typically unsellable under a 2-night minimum). 2–3 night gaps are shown as revenue Opportunities with a `$` estimate. 4+ night gaps are treated as intentional vacancy and not flagged.
 
 ---
