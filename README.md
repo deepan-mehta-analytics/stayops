@@ -21,7 +21,7 @@ Short/mid-term rental operators manage bookings across Airbnb, Booking.com, and 
 |---|---|---|
 | **Phase 4 — Portfolio Polish** | `v4.0.0` → `v4.0.1` | Auth hardening ✅ · README screenshots ✅ · Next.js security patch ✅ |
 | **Phase 4.1 — Demo and browser tests** | `v4.1.0` | Demo without an account ✅ · Conflict register ✅ · File check before adding ✅ · Browser tests in CI ✅ |
-| **Next — Guest messages** | `v4.2.0` | AI drafts a message for each booking (welcome, check-in, free nights), a person sends it · Short demo video |
+| **Next** | — | Short demo video |
 | **Later — Several operators** | `v5.0.0` | One account per operator, each seeing only their own data |
 
 Built end-to-end with **Claude Code as the primary coding agent**. The reconciliation engine and AI agent layer are powered by Anthropic's Claude SDK with tool-calling. Every commit traces to a Claude Code session — demonstrating the AI-assisted internal tooling pattern central to modern rental-tech operator and data engineering roles.
@@ -87,7 +87,6 @@ It models the real-world operator workflow of importing bookings from Airbnb, Bo
 **Planned:**
 
 - **Recorded AI answers for the demo** — the replay is built. For now the demo shows a prepared suggestion that follows fixed rules, and says that no AI was asked
-- **Guest messages (`v4.2.0`)** — the AI drafts a message for each booking, and a person decides whether to send it
 - **Several operators (`v5.0.0`)** — one account per operator, with data kept apart by Row-Level Security
 
 ---
@@ -667,7 +666,6 @@ timeline
                : Conflict register with undo ✅
                : Browser tests in CI ✅
     section Next
-        v4.2.0 : AI drafts guest messages
         v5.0.0 : One account per operator, separate data
 ```
 
@@ -685,7 +683,6 @@ timeline
 | `v4.0.0` | Portfolio polish — auth, 5 screenshots, RLS | ✅ [Released 2026-06-02](https://github.com/deepan-mehta-analytics/stayops/releases/tag/v4.0.0) |
 | `v4.0.1` | Security patch — Next.js 16.4.3 (critical RCE advisories), transitive dependency fixes | ✅ [Released 2026-10-25](https://github.com/deepan-mehta-analytics/stayops/releases/tag/v4.0.1) |
 | `v4.1.0` | Demo without an account, conflict register, file check, browser tests | ✅ [Released 2026-12-31](https://github.com/deepan-mehta-analytics/stayops/releases/tag/v4.1.0) |
-| `v4.2.0` | AI drafts guest messages, a person sends them | 🔜 Planned |
 | `v5.0.0` | One account per operator, data kept apart by Row-Level Security | 🔜 Planned |
 
 ---
