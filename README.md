@@ -15,12 +15,14 @@ Short/mid-term rental operators manage bookings across Airbnb, Booking.com, and 
 - ⏰ **Vercel Cron automation** — nightly turnover task generation, weekly ops report with optional Slack delivery, and a weekly refresh of the demo data
 - 🌐 **Public landing page** — shows the product with an example calendar and four drawn conflict types, PostHog funnel tracking, and a contact form with UTM attribution into the `leads` table
 
-### What's next
+### Latest release and what's next
 
 | Phase | Version | Features |
 |---|---|---|
 | **Phase 4 — Portfolio Polish** | `v4.0.0` → `v4.0.1` | Auth hardening ✅ · README screenshots ✅ · Next.js security patch ✅ |
-| **Next — Demo and browser tests** | `v4.1.0` (live, release to follow) | Demo without an account ✅ · Conflict register ✅ · Browser tests in CI ✅ · Short video |
+| **Phase 4.1 — Demo and browser tests** | `v4.1.0` | Demo without an account ✅ · Conflict register ✅ · File check before adding ✅ · Browser tests in CI ✅ |
+| **Next — Guest messages** | `v4.2.0` | AI drafts a message for each booking (welcome, check-in, free nights), a person sends it · Short demo video |
+| **Later — Several operators** | `v5.0.0` | One account per operator, each seeing only their own data |
 
 Built end-to-end with **Claude Code as the primary coding agent**. The reconciliation engine and AI agent layer are powered by Anthropic's Claude SDK with tool-calling. Every commit traces to a Claude Code session — demonstrating the AI-assisted internal tooling pattern central to modern rental-tech operator and data engineering roles.
 
@@ -37,7 +39,7 @@ Built end-to-end with **Claude Code as the primary coding agent**. The reconcili
 [![Anthropic](https://img.shields.io/badge/Anthropic-Claude_SDK-blueviolet?style=for-the-badge)](https://www.anthropic.com/)
 [![Vercel](https://img.shields.io/badge/Vercel-Live-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://stayops-five.vercel.app)
 [![CI](https://img.shields.io/badge/CI-GitHub_Actions_✅-2088FF?style=for-the-badge&logo=github-actions&logoColor=white)](https://github.com/deepan-mehta-analytics/stayops/actions)
-[![Status](https://img.shields.io/badge/Status-MVP_Shipped-success?style=for-the-badge)](https://github.com/deepan-mehta-analytics/stayops)
+[![Status](https://img.shields.io/badge/Status-v4.1.0_Released-success?style=for-the-badge)](https://github.com/deepan-mehta-analytics/stayops/releases/latest)
 
 ---
 
@@ -71,7 +73,7 @@ It models the real-world operator workflow of importing bookings from Airbnb, Bo
 - **Multi-user authentication** ✅ — Supabase Auth (email/password); `/login` page with inline forgot-password toggle, PKCE reset-password flow; `proxy.ts` middleware guards all `/dashboard`, `/bookings`, `/reconciliation`, `/reports` routes; sign-out button in the ops console nav
 - **README screenshots** ✅ — five pages captured at 1280×800
 
-**Implemented (v4.1.0 — live, release to follow):**
+**Implemented (Phase 4.1 — v4.1.0):**
 
 - **Demo without an account** — a cookie that only allows looking; every route that writes answers 403. No shared password and no database user behind it
 - **Weekly demo refresh** — a Monday cron job rebuilds the demo bookings in one transaction. It keeps contact requests and reports, and stops if it finds a home or a booking that is not demo data
@@ -85,6 +87,8 @@ It models the real-world operator workflow of importing bookings from Airbnb, Bo
 **Planned:**
 
 - **Recorded AI answers for the demo** — the replay is built. For now the demo shows a prepared suggestion that follows fixed rules, and says that no AI was asked
+- **Guest messages (`v4.2.0`)** — the AI drafts a message for each booking, and a person decides whether to send it
+- **Several operators (`v5.0.0`)** — one account per operator, with data kept apart by Row-Level Security
 
 ---
 
@@ -376,6 +380,10 @@ stayops/
 ├── next.config.ts                ← Next.js 16 configuration
 ├── components.json               ← shadcn/ui registry config
 ├── tsconfig.json                 ← TypeScript strict mode
+├── vitest.config.ts              ← Unit test settings
+├── eslint.config.mjs             ← Lint rules
+├── AGENTS.md                     ← Next.js note for AI coding agents
+├── LICENSE                       ← All rights reserved
 ├── package.json                  ← npm scripts: dev · build · lint · seed · db:*
 └── postcss.config.mjs            ← Tailwind CSS 4 PostCSS plugin
 ```
@@ -658,6 +666,9 @@ timeline
         v4.1.0 : Demo without an account ✅
                : Conflict register with undo ✅
                : Browser tests in CI ✅
+    section Next
+        v4.2.0 : AI drafts guest messages
+        v5.0.0 : One account per operator, separate data
 ```
 
 ### Version Checklist
@@ -673,7 +684,9 @@ timeline
 | `v3.0.0` | Growth surface — landing page + PostHog funnel + lead capture | ✅ [Released 2026-05-31](https://github.com/deepan-mehta-analytics/stayops/releases/tag/v3.0.0) |
 | `v4.0.0` | Portfolio polish — auth, 5 screenshots, RLS | ✅ [Released 2026-06-02](https://github.com/deepan-mehta-analytics/stayops/releases/tag/v4.0.0) |
 | `v4.0.1` | Security patch — Next.js 16.4.3 (critical RCE advisories), transitive dependency fixes | ✅ [Released 2026-10-25](https://github.com/deepan-mehta-analytics/stayops/releases/tag/v4.0.1) |
-| `v4.1.0` | Demo without an account, conflict register, file check, browser tests | 🔄 Live since 2026-12-24, release to follow |
+| `v4.1.0` | Demo without an account, conflict register, file check, browser tests | ✅ [Released 2026-12-31](https://github.com/deepan-mehta-analytics/stayops/releases/tag/v4.1.0) |
+| `v4.2.0` | AI drafts guest messages, a person sends them | 🔜 Planned |
+| `v5.0.0` | One account per operator, data kept apart by Row-Level Security | 🔜 Planned |
 
 ---
 

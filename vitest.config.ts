@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";                  // resolve project ro
 export default defineConfig({
   test: {                                                  // test runner options
     environment: "node",                                   // pure logic — no DOM needed
+    testTimeout: 20_000,                                   // the first load of the Google library can take 9 s on a busy PC
     exclude: ["node_modules/**", ".next/**", "e2e/**"],    // browser tests run with `npm run e2e`
   },
   resolve: {                                               // module resolution options
